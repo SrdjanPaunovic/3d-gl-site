@@ -1,27 +1,32 @@
 <template>
   <Transition name="toast">
-    <div v-if="visible" class="toast" :class="type">
-      <i :class="iconClass"></i>
+    <div role="status" v-if="visible" class="toast" :class="type">
+      <component :is="statusIcon" :size="21"/>
       <span>{{ message }}</span>
-      <button class="toast-close" @click="hide">
-        <i class="fas fa-times"></i>
+      <button aria-label="Close" class="toast-close" @click="hide">
+        <X :size="18"/>
       </button>
     </div>
   </Transition>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { CircleCheck, CircleAlert, TriangleAlert, Info, X } from '@lucide/vue'
+import { useRoute } from 'vue-router'
+import { computed, watch } from 'vue'
 import { useToast } from '@/composables/useToast'
 
 const { message, type, visible, hide } = useToast()
 
-const iconClass = computed(() => {
-  const icons: Record<string, string> = {
-    success: 'fas fa-check-circle',
-    error: 'fas fa-exclamation-circle',
-    warning: 'fas fa-exclamation-triangle',
-    info: 'fas fa-info-circle'
+const route = useRoute()
+watch(() => route.path, hide)
+
+const statusIcon = computed(() => {
+  const icons: Record<string, typeof Info> = {
+    success: CircleCheck,
+    error: CircleAlert,
+    warning: TriangleAlert,
+    info: Info
   }
   return icons[type.value] || icons.info
 })
@@ -42,14 +47,14 @@ const iconClass = computed(() => {
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
   z-index: 9999;
   
-  i:first-child {
+  svg:first-child {
     font-size: 1.25rem;
   }
   
   &.success {
     border-color: var(--success-color);
     
-    i:first-child {
+    svg:first-child {
       color: var(--success-color);
     }
   }
@@ -57,7 +62,7 @@ const iconClass = computed(() => {
   &.error {
     border-color: var(--error-color);
     
-    i:first-child {
+    svg:first-child {
       color: var(--error-color);
     }
   }
@@ -65,7 +70,7 @@ const iconClass = computed(() => {
   &.warning {
     border-color: var(--warning-color);
     
-    i:first-child {
+    svg:first-child {
       color: var(--warning-color);
     }
   }
@@ -73,7 +78,7 @@ const iconClass = computed(() => {
   &.info {
     border-color: var(--primary-color);
     
-    i:first-child {
+    svg:first-child {
       color: var(--primary-color);
     }
   }

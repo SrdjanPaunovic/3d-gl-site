@@ -31,3 +31,9 @@ npm-debug.log*
 dist/
 build/
 
+
+# Product photos live in Firebase Storage.
+/public/finishes/
+/public/in-use/
+/public/studio/
+/public/dragon*.webp

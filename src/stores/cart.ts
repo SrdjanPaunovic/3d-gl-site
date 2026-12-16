@@ -16,7 +16,12 @@ export const useCartStore = defineStore('cart', () => {
   function init(): void {
     const stored = localStorage.getItem(STORAGE_KEY)
     if (stored) {
-      items.value = JSON.parse(stored)
+      try {
+        const saved = JSON.parse(stored)
+        if (Array.isArray(saved)) items.value = saved
+      } catch {
+        // Ignore invalid data so visitors can start a new cart.
+      }
     }
   }
 
@@ -104,7 +109,7 @@ export const useCartStore = defineStore('cart', () => {
         price: finalPrice,
         priceModifier,
         image: imageUrl,
-        variants: selectedVariants,
+        variants: { ...selectedVariants },
         quantity
       })
     }

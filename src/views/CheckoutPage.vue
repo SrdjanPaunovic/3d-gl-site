@@ -1,12 +1,11 @@
 <template>
   <main class="checkout-page">
     <!-- Page Header -->
-    <div class="page-header">
-      <div class="page-header-bg"></div>
+    <div v-if="!orderSuccess" class="page-header">
       <div class="page-header-content">
-        <span class="page-badge">📦 {{ t('checkout.title') }}</span>
+        <div class="eyebrow">3D Gadgets Lab</div>
         <h1>{{ t('checkout.title') }}</h1>
-        <p>Završite vašu porudžbinu</p>
+        <p>{{ t('checkout.complete') }}</p>
       </div>
     </div>
 
@@ -17,7 +16,7 @@
           <i class="fas fa-shopping-cart"></i>
         </div>
         <h2>{{ t('cart.empty') }}</h2>
-        <p>Dodajte proizvode u korpu pre naručivanja.</p>
+        <p>{{ t('checkout.empty') }}</p>
         <RouterLink to="/shop" class="btn btn-primary btn-lg">
           <i class="fas fa-shopping-bag"></i>
           {{ t('nav.shop') }}
@@ -33,16 +32,16 @@
             <div class="saved-data-content">
               <i class="fas fa-user-check"></i>
               <div>
-                <strong>Dobrodošli nazad!</strong>
-                <p>Pronašli smo vaše prethodno sačuvane podatke za dostavu.</p>
+                <strong>{{ t('checkout.welcome') }}</strong>
+                <p>{{ t('checkout.saved') }}</p>
               </div>
             </div>
             <div class="saved-data-actions">
               <button type="button" class="btn btn-primary btn-sm" @click="applySavedData">
-                <i class="fas fa-check"></i> Koristi sačuvane podatke
+                <i class="fas fa-check"></i> {{ t('checkout.useSaved') }}
               </button>
               <button type="button" class="btn btn-ghost btn-sm" @click="dismissSavedData">
-                Unesi nove
+                {{ t('checkout.newData') }}
               </button>
             </div>
           </div>
@@ -52,14 +51,14 @@
               <h3><i class="fas fa-user"></i> {{ t('checkout.customerInfo') }}</h3>
               
               <div class="form-group">
-                <label for="name">{{ t('checkout.firstName') }} i {{ t('checkout.lastName') }} <span class="required">*</span></label>
+                <label for="name">{{ t('checkout.fullName') }} <span class="required">*</span></label>
                 <input 
                   v-model="customer.name" 
                   type="text" 
-                  id="name" 
+                  id="name" autocomplete="name"
                   class="form-control" 
                   required
-                  placeholder="Unesite ime i prezime"
+                  :placeholder="t('checkout.fullName')"
                 >
               </div>
 
@@ -69,7 +68,7 @@
                   <input 
                     v-model="customer.email" 
                     type="email" 
-                    id="email" 
+                    id="email" autocomplete="email"
                     class="form-control" 
                     required
                     placeholder="vas@email.com"
@@ -80,7 +79,7 @@
                   <input 
                     v-model="customer.phone" 
                     type="tel" 
-                    id="phone" 
+                    id="phone" autocomplete="tel"
                     class="form-control" 
                     required
                     placeholder="+381 XX XXX XXXX"
@@ -90,17 +89,17 @@
             </div>
 
             <div class="form-section">
-              <h3><i class="fas fa-map-marker-alt"></i> Adresa za dostavu</h3>
+              <h3><i class="fas fa-map-marker-alt"></i> {{ t('checkout.delivery') }}</h3>
               
               <div class="form-group">
                 <label for="address">{{ t('checkout.address') }} <span class="required">*</span></label>
                 <input 
                   v-model="customer.address" 
                   type="text" 
-                  id="address" 
+                  id="address" autocomplete="street-address"
                   class="form-control" 
                   required
-                  placeholder="Ulica i broj"
+                  :placeholder="t('checkout.street')"
                 >
               </div>
 
@@ -110,10 +109,10 @@
                   <input 
                     v-model="customer.city" 
                     type="text" 
-                    id="city" 
+                    id="city" autocomplete="address-level2"
                     class="form-control" 
                     required
-                    placeholder="Grad"
+                    :placeholder="t('checkout.city')"
                   >
                 </div>
                 <div class="form-group">
@@ -121,9 +120,9 @@
                   <input 
                     v-model="customer.zip" 
                     type="text" 
-                    id="zip" 
+                    id="zip" autocomplete="postal-code"
                     class="form-control"
-                    placeholder="Poštanski broj"
+                    :placeholder="t('checkout.zipCode')"
                   >
                 </div>
               </div>
@@ -135,7 +134,7 @@
                   id="notes" 
                   class="form-control"
                   rows="3"
-                  placeholder="Posebne instrukcije za dostavu..."
+                  :placeholder="t('checkout.instructions')"
                 ></textarea>
               </div>
             </div>
@@ -147,10 +146,10 @@
                 <span class="checkbox-custom"></span>
                 <span class="checkbox-text">
                   <i class="fas fa-save"></i>
-                  Zapamti moje podatke za sledeću kupovinu
+                  {{ t('checkout.remember') }}
                 </span>
               </label>
-              <p class="remember-me-note">Podaci se čuvaju samo na ovom uređaju</p>
+              <p class="remember-me-note">{{ t('checkout.local') }}</p>
             </div>
 
             <div class="payment-info">
@@ -169,12 +168,12 @@
             <div class="checkout-actions">
               <RouterLink to="/cart" class="btn btn-secondary">
                 <i class="fas fa-arrow-left"></i>
-                Nazad u korpu
+                {{ t('checkout.back') }}
               </RouterLink>
               <button type="submit" class="btn btn-primary btn-lg" :disabled="submitting">
                 <template v-if="submitting">
                   <div class="spinner spinner-sm"></div>
-                  Slanje...
+                  {{ t('checkout.sending') }}
                 </template>
                 <template v-else>
                   <i class="fas fa-check"></i>
@@ -191,7 +190,7 @@
           <div class="order-items">
             <div v-for="item in items" :key="item.itemKey" class="order-item">
               <div class="order-item-image">
-                <img :src="item.image || 'https://via.placeholder.com/60'" :alt="item.name">
+                <FinishPreview :src="cartPreview(item)" :alt="item.name" :variants="item.variants" />
                 <span class="order-item-qty">{{ item.quantity }}</span>
               </div>
               <div class="order-item-info">
@@ -205,21 +204,21 @@
           </div>
           <div class="order-summary-divider"></div>
           <div class="order-subtotal">
-            <span>Međuzbir</span>
+            <span>{{ t('checkout.subtotal') }}</span>
             <span>{{ formatPrice(summary.subtotal) }}</span>
           </div>
           <div class="order-shipping">
-            <span>Dostava</span>
-            <span v-if="summary.shipping === 0" class="shipping-free">Besplatna</span>
+            <span>{{ t('checkout.shipping') }}</span>
+            <span v-if="summary.shipping === 0" class="shipping-free">{{ t('checkout.free') }}</span>
             <span v-else>{{ formatPrice(summary.shipping) }}</span>
           </div>
           <div v-if="summary.amountToFreeShipping > 0" class="free-shipping-hint">
             <i class="fas fa-truck"></i>
-            Još {{ formatPrice(summary.amountToFreeShipping) }} do besplatne dostave!
+            {{ t('checkout.remaining').replace('{amount}', formatPrice(summary.amountToFreeShipping)) }}
           </div>
           <div class="shipping-note">
             <i class="fas fa-info-circle"></i>
-            Cena može varirati u zavisnosti od kurira
+            {{ t('checkout.note') }}
           </div>
           <div class="order-summary-divider"></div>
           <div class="order-total">
@@ -237,12 +236,12 @@
         <h1>{{ t('checkout.orderSuccess') }}</h1>
         <p class="success-message">{{ t('checkout.orderSuccessMessage') }}</p>
         <div class="order-number">
-          <span>Broj narudžbine:</span>
+          <span>{{ t('checkout.number') }}</span>
           <strong>{{ orderNumber }}</strong>
         </div>
         <p class="success-note">
           <i class="fas fa-envelope"></i>
-          Dobićete email sa potvrdom kada vaša porudžbina bude odobrena.
+          {{ t('checkout.confirmation') }}
         </p>
         <RouterLink to="/shop" class="btn btn-primary btn-lg">
           <i class="fas fa-shopping-bag"></i>
@@ -254,7 +253,9 @@
 </template>
 
 <script setup lang="ts">
+import FinishPreview from '@/components/shop/FinishPreview.vue'
 import { ref, computed, reactive, onMounted } from 'vue'
+import { cartPreview } from '@/utils/studio'
 import { useCartStore } from '@/stores/cart'
 import { useOrdersStore } from '@/stores/orders'
 import { useI18n } from '@/i18n'
@@ -350,9 +351,10 @@ async function submitOrder() {
     const result = await ordersStore.createOrder(customer, cartStore.items, summary.value.total, summary.value.shipping)
     orderNumber.value = result.orderNumber
     orderSuccess.value = true
+    window.scrollTo({ top: 0 })
     cartStore.clearCart()
-  } catch (err) {
-    error.value = err instanceof Error ? err.message : 'Failed to create order. Please try again.'
+  } catch {
+    error.value = t('checkout.failed')
   } finally {
     submitting.value = false
   }
@@ -494,47 +496,6 @@ input[type="checkbox"]:checked + .checkbox-custom {
   color: var(--muted-color);
 }
 
-.page-header {
-  position: relative;
-  padding: 3rem 2rem;
-  text-align: center;
-  overflow: hidden;
-}
-
-.page-header-bg {
-  position: absolute;
-  inset: 0;
-  background: 
-    radial-gradient(ellipse at 30% 50%, rgba(78, 141, 245, 0.1) 0%, transparent 50%),
-    radial-gradient(ellipse at 70% 50%, rgba(243, 94, 145, 0.1) 0%, transparent 50%);
-  z-index: 0;
-}
-
-.page-header-content {
-  position: relative;
-  z-index: 1;
-}
-
-.page-badge {
-  display: inline-block;
-  padding: 0.4rem 1rem;
-  background: rgba(78, 141, 245, 0.1);
-  border: 1px solid rgba(78, 141, 245, 0.3);
-  border-radius: 50px;
-  font-size: 0.85rem;
-  color: var(--primary-color);
-  margin-bottom: 1rem;
-}
-
-.page-header h1 {
-  font-size: 2rem;
-  margin-bottom: 0.5rem;
-}
-
-.page-header p {
-  color: var(--muted-color);
-  margin: 0;
-}
 
 .checkout-container {
   flex: 1;
@@ -555,7 +516,7 @@ input[type="checkbox"]:checked + .checkbox-custom {
     width: 100px;
     height: 100px;
     margin: 0 auto 1.5rem;
-    background: rgba(78, 141, 245, 0.1);
+    background: rgba(61, 193, 247, 0.1);
     border-radius: 50%;
     display: flex;
     align-items: center;

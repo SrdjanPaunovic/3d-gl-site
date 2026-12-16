@@ -2,9 +2,8 @@
   <main class="order-tracking-page">
     <!-- Page Header -->
     <div class="page-header">
-      <div class="page-header-bg"></div>
       <div class="page-header-content">
-        <span class="page-badge">📦 Praćenje porudžbine</span>
+        <div class="eyebrow">3D Gadgets Lab</div>
         <h1>Status porudžbine</h1>
         <p>Unesite broj porudžbine da vidite status</p>
       </div>
@@ -63,11 +62,7 @@
             <h3><i class="fas fa-shopping-bag"></i> Proizvodi</h3>
             <div class="order-items">
               <div v-for="item in order.items" :key="item.productId" class="order-item">
-                <img 
-                  :src="item.image || 'https://via.placeholder.com/80x80?text=No+Image'" 
-                  :alt="item.name"
-                  class="item-image"
-                >
+                <FinishPreview :src="cartPreview(item)" :alt="item.name" :variants="item.variants" class="item-image" />
                 <div class="item-details">
                   <span class="item-name">{{ item.name }}</span>
                   <span v-if="formatVariants(item.variants)" class="item-variants">
@@ -129,9 +124,11 @@
 </template>
 
 <script setup lang="ts">
+import FinishPreview from '@/components/shop/FinishPreview.vue'
+import { cartPreview } from '@/utils/studio'
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { collection, query, where, getDocs } from 'firebase/firestore'
+import { collection, query, where, getDocs } from 'firebase/firestore/lite'
 import { db } from '@/firebase'
 import { formatPrice } from '@/utils/format'
 import type { Order, SelectedVariants } from '@/types'
@@ -244,47 +241,6 @@ onMounted(() => {
   flex-direction: column;
 }
 
-.page-header {
-  position: relative;
-  padding: 3rem 2rem;
-  text-align: center;
-  overflow: hidden;
-}
-
-.page-header-bg {
-  position: absolute;
-  inset: 0;
-  background: 
-    radial-gradient(ellipse at 30% 50%, rgba(78, 141, 245, 0.1) 0%, transparent 50%),
-    radial-gradient(ellipse at 70% 50%, rgba(243, 94, 145, 0.1) 0%, transparent 50%);
-  z-index: 0;
-}
-
-.page-header-content {
-  position: relative;
-  z-index: 1;
-}
-
-.page-badge {
-  display: inline-block;
-  padding: 0.4rem 1rem;
-  background: rgba(78, 141, 245, 0.1);
-  border: 1px solid rgba(78, 141, 245, 0.3);
-  border-radius: 50px;
-  font-size: 0.85rem;
-  color: var(--primary-color);
-  margin-bottom: 1rem;
-}
-
-.page-header h1 {
-  font-size: 2rem;
-  margin-bottom: 0.5rem;
-}
-
-.page-header p {
-  color: var(--muted-color);
-  margin: 0;
-}
 
 .tracking-container {
   flex: 1;

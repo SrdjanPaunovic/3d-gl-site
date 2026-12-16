@@ -11,7 +11,7 @@ import {
   query,
   where,
   serverTimestamp
-} from 'firebase/firestore'
+} from 'firebase/firestore/lite'
 import { db } from '@/firebase'
 import { sendCustomerEmail, sendAdminEmail } from '@/utils/email'
 import type { Order, Customer, CartItem } from '@/types'

@@ -11,9 +11,8 @@ import {
   orderBy, 
   query,
   serverTimestamp
-} from 'firebase/firestore'
-import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage'
-import { db, storage } from '@/firebase'
+} from 'firebase/firestore/lite'
+import app, { db } from '@/firebase'
 import type { Product, ProductFormData } from '@/types'
 
 export const useProductsStore = defineStore('products', () => {
@@ -24,6 +23,7 @@ export const useProductsStore = defineStore('products', () => {
   const productsCollection = collection(db, 'products')
 
   async function fetchProducts(): Promise<void> {
+    if (loading.value) return
     loading.value = true
     error.value = null
     
@@ -84,6 +84,8 @@ export const useProductsStore = defineStore('products', () => {
   }
 
   async function uploadImage(file: File): Promise<string> {
+    const { ref: storageRef, getStorage, uploadBytes, getDownloadURL } = await import('firebase/storage')
+    const storage = getStorage(app)
     const path = `products/${Date.now()}_${file.name}`
     const imageRef = storageRef(storage, path)
     await uploadBytes(imageRef, file)

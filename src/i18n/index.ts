@@ -8,6 +8,7 @@ const translations: Record<string, Translations> = {
   sr: {
     nav: {
       home: 'Početna',
+      faq: 'Česta pitanja',
       shop: 'Prodavnica',
       cart: 'Korpa'
     },
@@ -45,6 +46,30 @@ const translations: Record<string, Translations> = {
       remove: 'Ukloni'
     },
     checkout: {
+      subtotal: 'Međuzbir',
+      shipping: 'Dostava',
+      free: 'Besplatna',
+      note: 'Cena dostave može varirati u zavisnosti od kurirske službe',
+      remaining: 'Još {amount} do besplatne dostave!',
+      complete: 'Završite vašu porudžbinu',
+      empty: 'Dodajte proizvode u korpu pre naručivanja.',
+      welcome: 'Dobrodošli nazad!',
+      saved: 'Pronašli smo vaše prethodno sačuvane podatke za dostavu.',
+      useSaved: 'Koristi sačuvane podatke',
+      newData: 'Unesi nove',
+      fullName: 'Ime i prezime',
+      delivery: 'Adresa za dostavu',
+      street: 'Ulica i broj',
+      instructions: 'Posebne instrukcije za dostavu...',
+      remember: 'Zapamti moje podatke za sledeću kupovinu',
+      local: 'Podaci se čuvaju samo na ovom uređaju',
+      back: 'Nazad u korpu',
+      sending: 'Slanje...',
+      number: 'Broj narudžbine:',
+      confirmation: 'Dobićete email sa potvrdom kada vaša porudžbina bude odobrena.',
+      failed: 'Porudžbina nije poslata. Pokušajte ponovo.',
+      more: 'Povećaj količinu',
+      less: 'Smanji količinu',
       title: 'Plaćanje',
       orderSummary: 'Pregled porudžbine',
       customerInfo: 'Podaci o kupcu',
@@ -156,6 +181,7 @@ const translations: Record<string, Translations> = {
   en: {
     nav: {
       home: 'Home',
+      faq: 'FAQ',
       shop: 'Shop',
       cart: 'Cart'
     },
@@ -193,6 +219,30 @@ const translations: Record<string, Translations> = {
       remove: 'Remove'
     },
     checkout: {
+      subtotal: 'Subtotal',
+      shipping: 'Shipping',
+      free: 'Free',
+      note: 'Shipping may vary by courier.',
+      remaining: 'Spend {amount} more for free shipping.',
+      complete: 'Complete your order',
+      empty: 'Add products to your cart before checkout.',
+      welcome: 'Welcome back!',
+      saved: 'Your delivery details are saved on this device.',
+      useSaved: 'Use saved details',
+      newData: 'Enter new details',
+      fullName: 'Full name',
+      delivery: 'Delivery address',
+      street: 'Street and number',
+      instructions: 'Delivery instructions...',
+      remember: 'Remember my details for next time',
+      local: 'Saved only on this device',
+      back: 'Back to cart',
+      sending: 'Sending...',
+      number: 'Order number:',
+      confirmation: 'We will email you when your order is approved.',
+      failed: 'Unable to place your order. Please try again.',
+      more: 'Increase quantity',
+      less: 'Decrease quantity',
       title: 'Checkout',
       orderSummary: 'Order Summary',
       customerInfo: 'Customer Information',
@@ -326,6 +376,7 @@ export function useI18n() {
   }
 
   const setLanguage = (lang: string): void => {
+    document.documentElement.lang = lang
     currentLang.value = lang
     localStorage.setItem('lang', lang)
   }
@@ -338,6 +389,7 @@ export function useI18n() {
 // Vue plugin
 export const i18n = {
   install(app: App) {
+    document.documentElement.lang = currentLang.value
     app.config.globalProperties.$t = (key: string) => {
       return getNestedValue(translations[currentLang.value] || translations.sr, key)
     }

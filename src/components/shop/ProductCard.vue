@@ -1,65 +1,61 @@
 <template>
-  <div class="product-card">
-    <div class="product-image-container" @click="openLightbox">
-      <img 
-        :src="currentImage" 
-        :alt="product.name" 
-        class="product-image" 
-        :style="{ objectPosition: currentImagePosition }"
-        loading="lazy"
-      >
-      <button class="zoom-btn" @click.stop="openLightbox" title="View larger">
-        <i class="fas fa-search-plus"></i>
+  <div class="product-card" :class="{ studio: isStudio }">
+    <div class="product-image-container" @click="openLightbox()">
+      <FinishPreview
+        :variants="selectedVariants"
+        :src="isStudio ? gallery[previewIndex] : currentImage"
+        :alt="previewIndex && isStudio ? galleryLabel(previewIndex) : product.name"
+        class="product-image"
+        :class="{ example: isStudio && previewIndex }"
+        :style="{ objectPosition: isStudio ? framing(previewIndex) : currentImagePosition }"
+      />
+      <button class="zoom-btn" @click.stop="openLightbox()" :title="language === 'sr' ? 'Uvećaj' : 'View larger'">
+        <ZoomIn :size="18"/>
       </button>
-      <div v-if="product.images?.length > 1" class="product-thumbnails" @click.stop>
-        <button
-          v-for="(img, index) in product.images"
-          :key="index"
-          class="product-thumbnail"
-          :class="{ active: currentImageIndex === index }"
-          @click="currentImageIndex = index"
-        >
-          <img 
-            :src="getImageUrl(img)" 
-            :alt="`Thumbnail ${index + 1}`" 
-            :style="{ objectPosition: getImagePosition(img) }"
-            loading="lazy"
-          >
-        </button>
-      </div>
     </div>
-    
+    <div v-if="isStudio && gallery.length > 1" class="preview-strip">
+      <button v-for="(url, index) in gallery" :key="index" type="button"
+        class="lightbox-thumb" :class="{ active: previewIndex === index }"
+        :aria-pressed="previewIndex === index" :title="galleryLabel(index)"
+        @click="previewIndex = index">
+        <FinishPreview :src="thumbnail(url)" :alt="galleryLabel(index)"
+          :variants="selectedVariants" :style="{ objectPosition: framing(index) }" />
+      </button>
+    </div>
+
     <!-- Lightbox -->
     <Teleport to="body">
-      <div v-if="showLightbox" class="lightbox-overlay">
+      <dialog v-if="showLightbox" ref="dialog" :aria-label="product.name" class="lightbox-overlay" @click.self="closeLightbox" @cancel.prevent="closeLightbox" @keydown.left="prevImage" @keydown.right="nextImage">
         <div class="lightbox-content" @click.stop>
-          <button class="lightbox-close" @click="closeLightbox">
-            <i class="fas fa-times"></i>
+          <button class="lightbox-close" aria-label="Close" @click="closeLightbox">
+            <X/>
           </button>
-          <button v-if="product.images?.length > 1" class="lightbox-nav prev" @click="prevImage">
-            <i class="fas fa-chevron-left"></i>
+          <button v-if="gallery.length > 1" aria-label="Previous" class="lightbox-nav prev" @click="prevImage">
+            <ChevronLeft/>
           </button>
-          <img 
-            :src="currentImage" 
-            :alt="product.name" 
-            class="lightbox-image"
-          >
-          <button v-if="product.images?.length > 1" class="lightbox-nav next" @click="nextImage">
-            <i class="fas fa-chevron-right"></i>
+          <FinishPreview :key="galleryIndex" :src="gallery[galleryIndex]" :alt="galleryLabel(galleryIndex)"
+            :variants="selectedVariants" class="lightbox-image" />
+          <button v-if="gallery.length > 1" aria-label="Next" class="lightbox-nav next" @click="nextImage">
+            <ChevronRight/>
           </button>
-          <div v-if="product.images?.length > 1" class="lightbox-thumbnails">
+          <div v-if="gallery.length > 1" class="gallery-caption" aria-live="polite">
+            {{ galleryLabel(galleryIndex) }} · {{ galleryIndex + 1 }} / {{ gallery.length }}
+          </div>
+          <div v-if="gallery.length > 1" class="lightbox-thumbnails">
             <button
-              v-for="(img, index) in product.images"
+              v-for="(url, index) in gallery"
               :key="index"
               class="lightbox-thumb"
-              :class="{ active: currentImageIndex === index }"
-              @click="currentImageIndex = index"
+              :class="{ active: galleryIndex === index }"
+              :aria-pressed="galleryIndex === index"
+              @click="galleryIndex = index"
             >
-              <img :src="getImageUrl(img)" :alt="`Thumbnail ${index + 1}`">
+              <FinishPreview :variants="selectedVariants"
+                :src="thumbnail(url)" :alt="galleryLabel(index)" :style="{ objectPosition: framing(index) }" />
             </button>
           </div>
         </div>
-      </div>
+      </dialog>
     </Teleport>
     
     <div class="product-info">
@@ -73,13 +69,17 @@
           :key="variant.name"
           class="variant-group"
         >
-          <div class="variant-label">{{ variant.name }}</div>
+          <div class="variant-label">
+            {{ variant.name }}
+            <span v-if="variant.isColor"> · {{ selectedVariants[variant.name]?.value }}</span>
+          </div>
           <div class="variant-options">
             <template v-for="item in variant.values" :key="getValue(item)">
               <!-- Color variant -->
               <button
                 v-if="variant.isColor && getColorHex(item)"
                 class="variant-option color-option"
+                :aria-pressed="isSelected(variant.name, item)"
                 :class="{ selected: isSelected(variant.name, item) }"
                 :style="{ backgroundColor: getColorHex(item) }"
                 :title="getVariantTitle(item)"
@@ -89,6 +89,7 @@
               <button
                 v-else
                 class="variant-option"
+                :aria-pressed="isSelected(variant.name, item)"
                 :class="{ selected: isSelected(variant.name, item) }"
                 @click="selectVariant(variant.name, item)"
               >
@@ -103,7 +104,7 @@
       </div>
       
       <button class="btn btn-primary btn-add-to-cart" @click="handleAddToCart">
-        <i class="fas fa-cart-plus"></i>
+        <ShoppingBag :size="18"/>
         <span>{{ t('shop.addToCart') }}</span>
       </button>
     </div>
@@ -111,8 +112,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import FinishPreview from './FinishPreview.vue'
+import { ZoomIn, X, ChevronLeft, ChevronRight, ShoppingBag } from '@lucide/vue'
+import { ref, computed, onBeforeUnmount, nextTick } from 'vue'
 import type { Product, VariantValue, SelectedVariants, ProductImage, Variant } from '@/types'
+import { storefrontProduct, studioIndex, thumbnail, usagePhotos } from '@/utils/studio'
 import { useCartStore } from '@/stores/cart'
 import { useToast } from '@/composables/useToast'
 import { useI18n } from '@/i18n'
@@ -131,37 +135,64 @@ const props = defineProps<{
 
 const cartStore = useCartStore()
 const toast = useToast()
-const { t } = useI18n()
+const { t, language } = useI18n()
+const product = computed(() => storefrontProduct(props.product))
+const isStudio = computed(() => product.value !== props.product)
 
 const currentImageIndex = ref(0)
 const selectedVariants = ref<SelectedVariants>({})
 const showLightbox = ref(false)
 
 // Lightbox functions
+const dialog = ref<HTMLDialogElement>()
+const galleryIndex = ref(0)
+const previewIndex = ref(0)
+const gallery = computed(() => {
+  if (isStudio.value) return [currentImage.value, ...usagePhotos(product.value, currentImageIndex.value)]
+  return product.value.images?.length ? product.value.images.map(getImageUrl) : [currentImage.value]
+})
+
+function galleryLabel(index: number) {
+  if (!isStudio.value) return product.value.name
+  const sr = language.value === 'sr'
+  if (index === 0) return sr ? 'Izabrana varijanta' : 'Selected finish'
+  const labels: Record<string, string> = {
+    'book-and-mug': sr ? 'Stalak za knjigu i podmetač za šolju' : 'Book rest and cup coaster',
+    'page-holder': sr ? 'Držač za stranice na palcu' : 'Holding the book open with the thumb grip',
+    'book-rest': sr ? 'Knjiga na stalku' : 'Saving your place on the stand',
+    gift: sr ? 'Primer sa novčanicom' : 'Example with a rolled banknote'
+  }
+  const name = gallery.value[index].split('/').pop()?.split('.')[0] ?? ''
+  return labels[name] ?? (sr ? 'Proizvod u upotrebi' : 'In use')
+}
+
+function framing(index: number) {
+  const url = gallery.value[index]
+  if (!url?.startsWith('/in-use/')) return 'center'
+  return /book-|page-holder/.test(url) ? 'center 88%' : 'center 72%'
+}
+
 function openLightbox() {
+  galleryIndex.value = isStudio.value ? previewIndex.value : currentImageIndex.value
   showLightbox.value = true
+  nextTick(() => dialog.value?.showModal())
   document.body.style.overflow = 'hidden'
 }
 
 function closeLightbox() {
+  dialog.value?.close()
   showLightbox.value = false
   document.body.style.overflow = ''
 }
 
+onBeforeUnmount(() => { if (showLightbox.value) closeLightbox() })
+
 function prevImage() {
-  const images = props.product.images
-  if (!images?.length) return
-  currentImageIndex.value = currentImageIndex.value > 0 
-    ? currentImageIndex.value - 1 
-    : images.length - 1
+  galleryIndex.value = (galleryIndex.value + gallery.value.length - 1) % gallery.value.length
 }
 
 function nextImage() {
-  const images = props.product.images
-  if (!images?.length) return
-  currentImageIndex.value = currentImageIndex.value < images.length - 1 
-    ? currentImageIndex.value + 1 
-    : 0
+  galleryIndex.value = (galleryIndex.value + 1) % gallery.value.length
 }
 
 // Type guard to check if variants are in array format (Variant[])
@@ -195,7 +226,13 @@ function initializeVariants() {
   const normalized = normalizeVariants(props.product.variants)
   normalized.forEach(variant => {
     if (variant.values.length > 0) {
-      const firstValue = variant.values[0]
+      const first = product.value.images?.[0]
+      const shown = isStudio.value && first && isProductImage(first)
+        ? first.linkedVariants?.find(link => link.type === variant.name)?.value
+        : undefined
+      const firstValue = variant.values.find(option =>
+        getValue(option) === shown && !getPriceModifier(option)
+      ) ?? variant.values[0]
       selectedVariants.value[variant.name] = {
         value: getValue(firstValue),
         priceModifier: getPriceModifier(firstValue),
@@ -239,17 +276,17 @@ function getImagePosition(img: string | ProductImage | { positionX?: number; pos
 }
 
 const currentImage = computed(() => {
-  const images = props.product.images
+  const images = product.value.images
   if (images?.length > 0) {
-    return getImageUrl(images[currentImageIndex.value]) || getImageUrl(images[0])
+    return getImageUrl(images[currentImageIndex.value] ?? images[0])
   }
-  return props.product.image || 'https://via.placeholder.com/300x300?text=No+Image'
+  return product.value.image || '/mark.svg'
 })
 
 const currentImagePosition = computed(() => {
-  const images = props.product.images
+  const images = product.value.images
   if (images?.length > 0) {
-    return getImagePosition(images[currentImageIndex.value])
+    return getImagePosition(images[currentImageIndex.value] ?? images[0])
   }
   return '50% 50%'
 })
@@ -296,8 +333,12 @@ function selectVariant(variantName: string, item: VariantValue | string): void {
   
   // Switch to linked image if available (only for ProductImage format)
   const value = getValue(item)
-  const images = props.product.images
+  const images = product.value.images
   if (images && images.length > 0) {
+    if (isStudio.value) {
+      currentImageIndex.value = studioIndex(images as ProductImage[], selectedVariants.value)
+      return
+    }
     const linkedImageIndex = images.findIndex((img) => {
       if (!isProductImage(img)) return false
       return img.linkedVariants?.some((lv) => lv.type === variantName && lv.value === value)
@@ -325,25 +366,38 @@ function handleAddToCart(): void {
   flex-direction: column;
   
   &:hover {
-    transform: translateY(-8px);
+    transform: translateY(-3px);
     box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
     background: var(--card-bg-hover);
-    
-    .product-image {
-      transform: scale(1.05);
-    }
   }
 }
 
 .product-image-container {
   position: relative;
   width: 100%;
-  aspect-ratio: 3 / 4;
+  aspect-ratio: 1;
   overflow: hidden;
   background: rgba(0, 0, 0, 0.2);
   cursor: pointer;
 }
 
+.preview-strip {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 0 0;
+
+  .lightbox-thumb {
+    width: 48px;
+    height: 48px;
+    border-radius: 9px;
+    opacity: .84;
+    img { display: block; }
+    &:hover, &.active { opacity: 1; }
+  }
+}
+
+.zoom-btn:focus-visible { opacity: 1; }
 .zoom-btn {
   position: absolute;
   top: 10px;
@@ -356,7 +410,7 @@ function handleAddToCart(): void {
   border-radius: 50%;
   color: white;
   cursor: pointer;
-  opacity: 0;
+  opacity: .9;
   transition: all 0.2s ease;
   display: flex;
   align-items: center;
@@ -379,47 +433,11 @@ function handleAddToCart(): void {
   transition: transform 0.5s ease;
 }
 
-.product-thumbnails {
-  position: absolute;
-  bottom: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  gap: 6px;
-  padding: 6px;
-  background: rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(5px);
-  border-radius: 8px;
+.studio .product-image:not(.example) { object-fit: contain; }
+@media (hover: hover) {
+  .product-image-container:hover .product-image { transform: scale(1.05); }
 }
-
-.product-thumbnail {
-  width: 40px;
-  height: 40px;
-  border: 2px solid transparent;
-  border-radius: 6px;
-  padding: 0;
-  cursor: pointer;
-  overflow: hidden;
-  opacity: 0.6;
-  transition: all 0.2s ease;
-  background: transparent;
-  
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  
-  &:hover {
-    opacity: 0.9;
-  }
-  
-  &.active {
-    opacity: 1;
-    border-color: var(--primary-color);
-    box-shadow: 0 0 10px rgba(78, 141, 245, 0.4);
-  }
-}
+.studio .product-image-container { background: #d3d4da; }
 
 .product-info {
   padding: 1.25rem;
@@ -456,10 +474,10 @@ function handleAddToCart(): void {
 }
 
 .variant-label {
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  color: var(--muted-color);
-  letter-spacing: 0.5px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-color);
+  span { font-weight: 400; color: var(--muted-color); }
   margin-bottom: 0.5rem;
 }
 
@@ -485,12 +503,12 @@ function handleAddToCart(): void {
   
   &:hover {
     border-color: var(--primary-color);
-    background: rgba(78, 141, 245, 0.1);
+    background: rgba(61, 193, 247, 0.1);
   }
   
   &.selected {
     border-color: var(--primary-color);
-    background: rgba(78, 141, 245, 0.2);
+    background: rgba(61, 193, 247, 0.2);
     color: var(--primary-color);
   }
   
@@ -529,6 +547,11 @@ function handleAddToCart(): void {
 
 /* Lightbox */
 .lightbox-overlay {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
   position: fixed;
   top: 0;
   left: 0;
@@ -544,8 +567,8 @@ function handleAddToCart(): void {
 
 .lightbox-content {
   position: relative;
-  max-width: 90vw;
-  max-height: 90vh;
+  width: min(90vw, 85vh);
+  max-height: 95dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -554,18 +577,22 @@ function handleAddToCart(): void {
 
 .lightbox-image {
   max-width: 100%;
-  max-height: 75vh;
+  width: 100%;
+  height: min(72dvh, calc(100dvh - 170px));
+  min-height: 0;
+  flex-shrink: 0;
   object-fit: contain;
   border-radius: 8px;
 }
 
 .lightbox-close {
   position: absolute;
-  top: -50px;
-  right: 0;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
   width: 44px;
   height: 44px;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(10, 16, 30, 0.65);
   border: none;
   border-radius: 50%;
   color: white;
@@ -588,7 +615,7 @@ function handleAddToCart(): void {
   transform: translateY(-50%);
   width: 50px;
   height: 50px;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(10, 16, 30, 0.65);
   border: none;
   border-radius: 50%;
   color: white;
@@ -605,15 +632,24 @@ function handleAddToCart(): void {
   }
   
   &.prev {
-    left: -70px;
+    left: 10px;
   }
   
   &.next {
-    right: -70px;
+    right: 10px;
   }
 }
 
+.gallery-caption {
+  color: white;
+  text-align: center;
+  font-size: .9rem;
+  line-height: 1.35;
+}
+
 .lightbox-thumbnails {
+  max-width: 100%;
+  overflow-x: auto;
   display: flex;
   gap: 8px;
   padding: 8px;
@@ -622,6 +658,7 @@ function handleAddToCart(): void {
 }
 
 .lightbox-thumb {
+  flex-shrink: 0;
   width: 60px;
   height: 60px;
   border: 2px solid transparent;

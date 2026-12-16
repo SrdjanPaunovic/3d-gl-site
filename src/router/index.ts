@@ -1,5 +1,4 @@
 import { createRouter, createWebHistory, type RouteRecordRaw, type RouteLocationNormalized, type NavigationGuardNext } from 'vue-router'
-import { useAuthStore } from '@/stores/auth'
 
 const routes: RouteRecordRaw[] = [
   // Public routes
@@ -26,6 +25,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/order',
     name: 'order-tracking',
+    meta: { requiresAuth: true },
     component: () => import('@/views/OrderTrackingPage.vue')
   },
   
@@ -61,12 +61,24 @@ const routes: RouteRecordRaw[] = [
 
 const router = createRouter({
   history: createWebHistory(),
-  routes
+  routes,
+  scrollBehavior(to, _from, saved) {
+    if (saved) return saved
+    if (to.hash === '#featured' || to.hash === '#faq') return { el: to.hash, top: 84 }
+    return { top: 0 }
+  }
 })
 
 // Navigation guard for admin routes
 router.beforeEach(async (to: RouteLocationNormalized, _from: RouteLocationNormalized, next: NavigationGuardNext) => {
+  if (to.path !== '/' && to.path !== '/shop') {
+    await Promise.all([
+      import('@fortawesome/fontawesome-free/css/fontawesome.css'),
+      import('@fortawesome/fontawesome-free/css/solid.css')
+    ])
+  }
   if (to.meta.requiresAuth) {
+    const { useAuthStore } = await import('@/stores/auth')
     const authStore = useAuthStore()
     
     // Wait for auth to initialize
