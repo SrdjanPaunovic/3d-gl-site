@@ -165,12 +165,13 @@
               {{ error }}
             </div>
 
+            <SignPriceNotice />
             <div class="checkout-actions">
               <RouterLink to="/cart" class="btn btn-secondary">
                 <i class="fas fa-arrow-left"></i>
                 {{ t('checkout.back') }}
               </RouterLink>
-              <button type="submit" class="btn btn-primary btn-lg" :disabled="submitting">
+              <button type="submit" class="btn btn-primary btn-lg" :disabled="submitting || cartStore.quoting || cartStore.quoteFailed">
                 <template v-if="submitting">
                   <div class="spinner spinner-sm"></div>
                   {{ t('checkout.sending') }}
@@ -254,6 +255,7 @@
 
 <script setup lang="ts">
 import FinishPreview from '@/components/shop/FinishPreview.vue'
+import SignPriceNotice from '@/components/shop/SignPriceNotice.vue'
 import { ref, computed, reactive, onMounted } from 'vue'
 import { cartPreview } from '@/utils/studio'
 import { useCartStore } from '@/stores/cart'
@@ -341,6 +343,7 @@ onMounted(() => {
 })
 
 async function submitOrder() {
+  if (submitting.value || cartStore.quoting || cartStore.quoteFailed) return
   submitting.value = true
   error.value = null
 

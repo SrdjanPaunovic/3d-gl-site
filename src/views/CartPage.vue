@@ -93,8 +93,9 @@
             <span>{{ t('cart.total') }}</span>
             <span>{{ formatPrice(summary.total) }}</span>
           </div>
+          <SignPriceNotice />
           <div class="cart-actions">
-            <RouterLink to="/checkout" class="btn btn-primary btn-lg">
+            <RouterLink v-if="!cartStore.quoting && !cartStore.quoteFailed" to="/checkout" class="btn btn-primary btn-lg">
               {{ t('cart.checkout') }}
               <i class="fas fa-arrow-right"></i>
             </RouterLink>
@@ -111,6 +112,7 @@
 
 <script setup lang="ts">
 import FinishPreview from '@/components/shop/FinishPreview.vue'
+import SignPriceNotice from '@/components/shop/SignPriceNotice.vue'
 import { computed } from 'vue'
 import { cartPreview } from '@/utils/studio'
 import { useCartStore } from '@/stores/cart'

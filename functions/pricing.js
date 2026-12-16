@@ -34,7 +34,7 @@ export function quote(design) {
   if (issue) throw new DesignError(issue)
   const grams =
     (parts.reduce((total, p) => total + volume(p.tris), 0) * 1.24) / 1000
-  const rate = Number(process.env.SIGN_RSD_PER_GRAM ?? 6.5)
+  const rate = Number(process.env.SIGN_RSD_PER_GRAM ?? 10)
   if (!Number.isFinite(grams * rate) || grams * rate <= 0)
     throw new DesignError()
   return roundPrice(grams * rate)

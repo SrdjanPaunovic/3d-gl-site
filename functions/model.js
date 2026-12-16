@@ -27,7 +27,19 @@ export const widgets = {
   cloud: ['Cloud', '', 'cloud', true],
   heart: ['Heart', '', 'heart', true],
 }
-export const colors = ['cShell', 'cLattice', 'cName', 'cOutline']
+export const finishes = {
+  shell: 'cShell',
+  stand: 'cStand',
+  lattice: 'cLattice',
+  plate: 'cOutline',
+  text: 'cName',
+}
+export const colors = Object.values(finishes)
+
+// Version 1 orders made before the stand had its own finish used the shell color.
+export function partColor(design, role) {
+  return design[finishes[role]] ?? design.cShell
+}
 export const ranges = {
   letterHeight: [60, 220, 5],
   depth: [8, 40, 1],
@@ -81,8 +93,10 @@ export function validate(d) {
   check(d.version === 1 && Array.isArray(d.widgets) && d.widgets.length <= 9)
   check(d.stand === undefined || typeof d.stand === 'boolean')
   for (const [key, limits] of Object.entries(ranges)) number(d[key], ...limits)
-  for (const key of colors)
+  for (const key of colors) {
+    if (key === 'cStand' && d.cStand === undefined) continue
     check(typeof d[key] === 'string' && /^#[a-f0-9]{6}$/i.test(d[key]))
+  }
   check(
     ['solid', 'lattice'].includes(d.letterType) &&
       ['front', 'middle'].includes(d.latticePos) &&
@@ -273,7 +287,7 @@ export function build(d, cache = new Map()) {
   if (d.stand) {
     const stand = makeStand(base.shell, info.shell, d.depth)
     info.stand = stand.box
-    parts.push({ key: 'stand', role: 'shell', name: 'Display stand', file: 'stand', tris: stand.tris })
+    parts.push({ key: 'stand', role: 'stand', name: 'Display stand', file: 'stand', tris: stand.tris })
   }
   // Keep rendering invalid placements so the customer can drag them back.
   let issue = ''

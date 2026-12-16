@@ -147,3 +147,26 @@ test('a round sign gets a flat, closed, separately priced cradle', () => {
   }
   assert.deepEqual([...new Set(edges.values())],[2])
 })
+
+test('base finish survives checkout and 3MF export without changing the price', async () => {
+  const { partColor } = await import('./model.js')
+  const design = { ...sign, stand: true, cStand: '#fa70aa' }
+  const { parts } = build(design)
+  const grams = parts.reduce((sum, part) => sum + volume(part.tris), 0) * 1.24 / 1000
+  const price = quote(design)
+  assert.equal(price, roundPrice(grams * 10))
+  assert.equal(price, quote({ ...sign, stand: true }))
+  assert.equal(partColor(sign, 'stand'), sign.cShell)
+  assert.throws(() => quote({ ...design, cStand: 'pink' }))
+  const result = await order({
+    customer: { name: 'Test', email: 'test@example.com', phone: '123', city: 'Test', address: '1' },
+    items: [{ productId: 'sign-v1', quantity: 1, price, design }],
+    total: price + 450,
+  })
+  const saved = result.items[0].design
+  const xml = I0(build(saved).parts.map(p => ({
+    ...p, color: partColor(saved, p.role), r: 0, t: [0, 0, 0],
+  })))
+  assert.match(xml, /name="Letter shell" displaycolor="#1F7A86FF"/)
+  assert.match(xml, /name="Display stand" displaycolor="#FA70AAFF"/)
+})

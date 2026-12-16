@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
+import { signQuote } from '@/utils/signQuote'
 import type { CartItem, SelectedVariants, Product, ProductImage } from '@/types'
 
 const STORAGE_KEY = '3dgadgets_cart'
@@ -11,6 +12,33 @@ function isProductImage(img: string | ProductImage): img is ProductImage {
 
 export const useCartStore = defineStore('cart', () => {
   const items = ref<CartItem[]>([])
+  const quoted = ref(new Set<string>())
+  const quoting = ref(false)
+  const priceChanged = ref(false)
+  const hasSigns = computed(() => items.value.some(item => item.design))
+  const needsQuote = computed(() => items.value.filter(item => item.design && !quoted.value.has(item.itemKey)))
+  const quoteFailed = computed(() => !quoting.value && needsQuote.value.length > 0)
+
+  // Recheck persisted cart lines once per session. Checkout still verifies the full order.
+  async function refreshSignPrices() {
+    if (quoting.value || !needsQuote.value.length) return
+    quoting.value = true
+    try {
+      for (const item of needsQuote.value) {
+        if (!item.design || !items.value.includes(item)) continue
+        const price = await signQuote(item.design)
+        if (!items.value.includes(item)) continue
+        if (price !== item.price) priceChanged.value = true
+        item.price = item.basePrice = price
+        quoted.value.add(item.itemKey)
+      }
+      save()
+    } catch {
+      // Remaining unconfirmed lines keep checkout disabled until retry or removal.
+    } finally {
+      quoting.value = false
+    }
+  }
 
   // Initialize from localStorage
   function init(): void {
@@ -118,6 +146,7 @@ export const useCartStore = defineStore('cart', () => {
   }
 
   function saveSign(item: CartItem) {
+    quoted.value.add(item.itemKey)
     const index = items.value.findIndex(i => i.itemKey === item.itemKey)
     if (index < 0) items.value.push(item)
     else items.value[index] = item
@@ -147,6 +176,8 @@ export const useCartStore = defineStore('cart', () => {
   // Clear entire cart
   function clearCart(): void {
     items.value = []
+    quoted.value.clear()
+    priceChanged.value = false
     localStorage.removeItem(STORAGE_KEY)
   }
 
@@ -166,6 +197,11 @@ export const useCartStore = defineStore('cart', () => {
     total,
     isEmpty,
     summary,
+    hasSigns,
+    quoting,
+    quoteFailed,
+    priceChanged,
+    refreshSignPrices,
     addItem,
     saveSign,
     updateQuantity,

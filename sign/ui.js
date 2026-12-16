@@ -1,5 +1,8 @@
 // Adapted from the supplied Lattice Initial Sign Maker.
 import { upright } from '../functions/stand.js'
+import '@fontsource-variable/space-grotesk'
+import { createPalette } from './palette.js'
+import { localize, translate } from './language.js'
 import {
   La,
   Da,
@@ -33,7 +36,8 @@ import {
 } from '../functions/vendor.js'
 import {
   validate,
-  colors,
+  finishes,
+  partColor,
   ranges,
   fonts as F0,
   widgets as as,
@@ -75,13 +79,13 @@ var uC = [
   hC = 0,
   fC = (n) =>
     n === 'name'
-      ? 'Name'
+      ? translate('Name')
       : (() => {
           let e = As.find((t) => t.id === n)
           return e
             ? as[e.kind][3]
-              ? as[e.kind][0]
-              : `${as[e.kind][0]} \u201C${e.text}\u201D`
+              ? translate(as[e.kind][0])
+              : `${translate(as[e.kind][0])} \u201C${e.text}\u201D`
             : ''
         })()
 function dC() {
@@ -107,7 +111,7 @@ function mC(n) {
     l = {
       id: e,
       kind: n,
-      text: as[n][1],
+      text: n === 'text' && document.documentElement.lang === 'sr' ? 'Zdravo' : as[n][1],
       font: 0,
       size: Math.round(s * 0.11),
       style: as[n][2] === 'none' ? 'tag' : 'shape',
@@ -131,6 +135,7 @@ function mC(n) {
         `<label>${as[n][0]}</label><input type="text" id="${e}t" hidden>`),
       (h.querySelector('.opts').hidden = !0)),
     vt('widgets').appendChild(h))
+  localize(h)
   let d = (g) => h.querySelector('#' + e + g)
   ;(Nf(d('f'), F0),
     (d('t').value = l.text),
@@ -168,7 +173,7 @@ function mC(n) {
     }),
     (an = e),
     (vt('widgetHint').hidden = !0),
-    h.scrollIntoView({ block: 'nearest' }),
+    (vt('panel').scrollTop = Math.max(0, vt('panel').scrollTop + h.getBoundingClientRect().bottom - vt('panel').getBoundingClientRect().bottom + 14)),
     os())
 }
 document
@@ -197,15 +202,14 @@ Nr.add(k0)
 var Uf = new Qi()
 Nr.add(Uf)
 var cu = {}
-for (let n of ['shell', 'lattice', 'plate', 'text'])
+for (let n of Object.keys(finishes))
   cu[n] = new go({ roughness: 0.62, metalness: 0.02, flatShading: !0 })
-var z0 = {
-    shell: 'cShell',
-    lattice: 'cLattice',
-    plate: 'cOutline',
-    text: 'cName',
-  },
-  G0 = {}
+var G0 = {}
+const palette = createPalette((role, color) => {
+  cu[role].color.set(color)
+  dirty = true
+  parent.postMessage({ type: 'sign-colors', colors: palette.values }, location.origin)
+})
 function Bf() {
   dirty = true
   let n = ni.clientWidth,
@@ -243,8 +247,8 @@ worker.onmessage = ({ data }) => {
   running = false
   if (sent === revision) {
     if (data.error) {
-      vt('status').textContent = data.error
-      report(data.error)
+      vt('status').textContent = translate(data.error)
+      report(translate(data.error))
     } else display(data.model)
   }
   dispatch()
@@ -258,7 +262,6 @@ const strings = [
   'letterType',
   'pattern',
   'latticePos',
-  ...colors,
 ]
 let autoStand = true
 vt('stand').addEventListener('input', () => { autoStand = false })
@@ -270,6 +273,7 @@ function readDesign() {
   Hn = Rs = +vt('thick').value
   vt('inset').max = (Hn * 2).toFixed(1)
   const d = {
+    ...palette.values,
     version: 1,
     backPlate: vt('backPlate').checked,
     stand: vt('stand').checked,
@@ -282,6 +286,7 @@ function readDesign() {
 }
 function restore(d) {
   validate(d)
+  palette.restore(d)
   for (const k of [...strings, ...Object.keys(ranges)]) {
     if (k === 'inset') vt(k).max = (2 * d.thick).toFixed(1)
     vt(k).value = d[k]
@@ -432,7 +437,7 @@ function display(n) {
   ;(U0 || (vt('initial').placeholder = e.initial),
     n.items.some((g) => g.id === an) ||
       (an = n.items.length ? n.items[0].id : 'name'))
-  for (let g of Object.keys(cu)) cu[g].color.set(vt(z0[g]).value)
+  for (const role of Object.keys(cu)) cu[role].color.set(partColor(palette.values, role))
   ;((G0 = V0(Uf, n, kf(n))), lr())
   let t = parseFloat(vt('inset').value),
     s = !!n.info.solid
@@ -454,19 +459,23 @@ function display(n) {
             : t > n.info.inset + 1e-6
               ? `Limited to ${n.info.inset.toFixed(1)} mm: going through the lattice needs \u201CClosed back\u201D on, so the shell can support the pieces.`
               : 'Shallow recess with a solid floor. Past 1.4 mm the cut goes right through the lattice.'))
+  palette.update(!!n.info.stand)
   let l = n.info,
     h = (g) => g.toFixed(0)
   vt('dims').textContent =
     (l.shell
-      ? `Letter ${h(l.shell.w)} \xD7 ${h(l.shell.h)} \xD7 ${h(l.depth)} mm`
+      ? `${translate('Letter')} ${h(l.shell.w)} \xD7 ${h(l.shell.h)} \xD7 ${h(l.depth)} mm`
       : '') +
-    (l.name ? `  \xB7  Name ${h(l.name.w)} \xD7 ${h(l.name.h)} mm` : '')
-  vt('status').textContent = n.issue
+    (l.name ? `  \xB7  ${translate('Name')} ${h(l.name.w)} \xD7 ${h(l.name.h)} mm` : '')
+  if (document.documentElement.lang === 'sr') {
+    vt('insetNote').textContent = l.inset ? `Dubina udubljenja: ${l.inset.toFixed(1)} mm.` : 'Ime i ukrasi stoje na površini slova.'
+  }
+  vt('status').textContent = translate(n.issue)
   vt('standHint').textContent = l.stand
-    ? `Separate base · ${l.stand.w} × ${l.stand.h} × ${l.stand.height} mm · matches the shell`
-    : 'A separate base for standing the sign upright.'
+    ? `${translate('Separate base')} · ${l.stand.w} × ${l.stand.h} × ${l.stand.height} mm`
+    : translate('A separate base for standing the sign upright.')
   vt('export').disabled = !!n.issue
-  report(n.issue, readDesign())
+  report(translate(n.issue), readDesign())
   if (lu) {
     Bf()
     H0()
@@ -644,7 +653,7 @@ function os() {
 }
 document
   .querySelectorAll(
-    '#inset, #thick, #panel > section > .row input, #panel > section > .row select, #panel > section > .two input, #panel .swatches input, #panel .check input, #rot',
+    '#inset, #thick, #panel section > .row input, #panel section > .row select, #panel .two input, #panel .check input, #rot',
   )
   .forEach((n) =>
     n.addEventListener('input', (e) => {
@@ -821,7 +830,7 @@ function _C() {
     t = kf(n, Ps),
     s = n.parts.map((d) => ({
       name: d.name,
-      color: vt(z0[d.role]).value,
+      color: partColor(palette.values, d.role),
       tris: t[d.key].tris ?? d.tris,
       r: t[d.key].r,
       t: [
@@ -886,8 +895,25 @@ function render() {
   requestAnimationFrame(render)
 }
 Or.addEventListener('change', () => (dirty = true))
+function updateLanguage() {
+  document.documentElement.lang = parent.document.documentElement.lang
+  localize(vt('app'))
+  palette.translate(document.documentElement.lang === 'sr')
+}
+if (window.frameElement) {
+  updateLanguage()
+  const languageObserver = new MutationObserver(() => {
+    updateLanguage()
+    os()
+  })
+  languageObserver.observe(parent.document.documentElement, { attributes: true, attributeFilter: ['lang'] })
+  window.addEventListener('pagehide', () => languageObserver.disconnect(), { once: true })
+}
 const saved = parent !== window && window.frameElement?.dataset.design
-if (saved) restore(JSON.parse(saved))
+if (saved) {
+  restore(JSON.parse(saved))
+  vt('panel').scrollTop = 0
+}
 vt('export').parentElement.hidden =
   window.frameElement?.dataset.print !== 'true'
 if (!vt('export').parentElement.hidden) {
