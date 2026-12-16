@@ -41,13 +41,20 @@ jobs:
 
       # Deploy preview channel for PRs
       - name: Deploy to Firebase Preview Channel
+        id: preview
         if: github.event_name == 'pull_request'
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
-          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          channelId: pr-${{ github.event.number }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           projectId: ${{ secrets.FIREBASE_PROJECT_ID }}
           expires: 7d
+
+      - name: Show preview link
+        if: github.event_name == 'pull_request'
+        env:
+          PREVIEW_URL: ${{ steps.preview.outputs.details_url }}
+        run: echo "[Open Firebase preview]($PREVIEW_URL)" >> "$GITHUB_STEP_SUMMARY"
 
       # Deploy to production for pushes to main
       - name: Deploy to Firebase Production
