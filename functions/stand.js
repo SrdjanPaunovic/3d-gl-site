@@ -1,9 +1,73 @@
-import { ws as extrude, vn as subtract, pn as offset, zt as scale } from './vendor.js'
+import { ws as extrude, vn as subtract, pn as offset, zt as scale,
+  Co as intersect, ht as union, rs as bounds, _n as clipper } from './vendor.js'
 
 const point = (x, y) => ({ X: Math.round(x * scale), Y: Math.round(y * scale) })
 const turn = (a, b, c) => (b.X - a.X) * (c.Y - a.Y) - (b.Y - a.Y) * (c.X - a.X)
 
-// Lower convex hull avoids undercuts. A round letter gets a curved seat,
+const rect = (x0, y0, x1, y1) =>
+  [point(x0, y0), point(x1, y0), point(x1, y1), point(x0, y1)]
+
+// Find continuous strips of material at the feet, excluding diagonal edges
+// and counters that would expose a socket through the side of the letter.
+function feet(outline, box) {
+  const band = rect(box.x0, box.y0 + 0.8, box.x1, box.y0 + 6.4)
+  const gaps = subtract([band], outline).map(path => bounds([path]))
+  gaps.sort((a, b) => a.x0 - b.x0)
+  let left = box.x0
+  const spans = []
+  for (const gap of [...gaps, { x0: box.x1, x1: box.x1 }]) {
+    const width = gap.x0 - left
+    if (width >= 5) spans.push({ x: (left + gap.x0) / 2, half: Math.min(5, width / 2 - 1.4) })
+    left = Math.max(left, gap.x1)
+  }
+  return spans.sort((a, b) => b.half - a.half).slice(0, 2)
+}
+
+export function pegStand(layers, p) {
+  const floor = 4, rise = 5, gap = 0.2
+  const outline = layers[0].paths.filter(path => clipper.Clipper.Area(path) > 0)
+  const box = bounds(outline)
+  const pins = feet(outline, box)
+  // Keep the socket behind the insert and the pockets for the name.
+  const limit = p.type === 'solid' ? layers[0].z1 :
+    p.latticePos === 'middle' ? (p.depth - p.latticeThickness) / 2 : p.depth - p.latticeThickness
+  if (!pins.length || limit < 3) return null
+  const wall = Math.min(1.2, (limit - 1.8) / 2)
+  const start = wall, end = Math.min(limit - wall, start + 6.4)
+  const y = box.y0
+  const holes = pins.map(({ x, half }) => rect(x-half-gap, y-1, x+half+gap, y+rise+0.4))
+  const collars = pins.map(({ x, half }) => rect(x-half-1.4, y-1, x+half+1.4, y+rise+1.6))
+  const support = intersect(collars, outline)
+  const shellLayers = []
+  for (const { paths, z0, z1 } of layers) {
+    const cuts = [z0, ...[start, end, end+wall].filter(z => z > z0 && z < z1), z1]
+    for (let i = 1; i < cuts.length; i++) {
+      const z = cuts[i-1]
+      let section = z < end+wall && p.type !== 'solid' ? union(paths, support) : paths
+      if (z >= start && z < end) section = subtract(section, holes)
+      shellLayers.push({ paths: section, z0: z, z1: cuts[i] })
+    }
+  }
+  const w = Math.ceil(Math.max(box.w + 10, box.h * 0.65))
+  const h = Math.ceil(Math.max(p.depth + 16, box.h * 0.36))
+  const plate = offset([rect(3-w/2, 3-h/2, w/2-3, h/2-3)], 3)
+  // The base prints upright. Reverse shell Z into print Y. A narrower
+  // lead-in on the last 0.6 mm helps both pins enter together.
+  const pegs = inset => pins.map(({ x, half }) =>
+    rect(x-half+inset, p.depth/2-end+gap+inset, x+half-inset, p.depth/2-start-gap-inset))
+  const tris = extrude([
+    { paths: plate, z0: 0, z1: floor },
+    { paths: pegs(0), z0: floor, z1: floor+rise-0.6 },
+    { paths: pegs(0.3), z0: floor+rise-0.6, z1: floor+rise },
+  ])
+  return {
+    shell: extrude(shellLayers),
+    stand: { tris, box: { x0: -w/2, x1: w/2, y0: -h/2, y1: h/2,
+      w, h, height: floor, bottom: y-floor, pins: pins.length } },
+  }
+}
+
+// Version 1 orders. Lower convex hull avoids undercuts. A round letter gets a curved seat,
 // whereas two separate feet rest on the same flat surface.
 function seat(tris, bottom, height) {
   const lowest = new Map()

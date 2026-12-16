@@ -1,5 +1,5 @@
 // Shared by the browser and the quote service. All lengths are millimetres.
-import { makeStand } from './stand.js'
+import { makeStand, pegStand } from './stand.js'
 import {
   La as letters,
   Da as scripts,
@@ -90,7 +90,7 @@ function position(p) {
   number(p.rot, -180, 180, 1)
 }
 export function validate(d) {
-  check(d.version === 1 && Array.isArray(d.widgets) && d.widgets.length <= 9)
+  check([1, 2].includes(d.version) && Array.isArray(d.widgets) && d.widgets.length <= 9)
   check(d.stand === undefined || typeof d.stand === 'boolean')
   for (const [key, limits] of Object.entries(ranges)) number(d[key], ...limits)
   for (const key of colors) {
@@ -242,8 +242,10 @@ export function build(d, cache = new Map()) {
     ),
   )
   // Surface-mounted pieces leave the shell unchanged across name and widget edits.
+  const usePins = d.version === 2 && !!d.stand
   const key = JSON.stringify([
     p.initial,
+    usePins,
     p.letterFont,
     p.type,
     p.letterHeight,
@@ -256,11 +258,17 @@ export function build(d, cache = new Map()) {
     p.inset,
     p.pockets,
   ])
-  if (cache.get('base')?.key !== key)
-    cache.set('base', {
-      key,
-      body: shell(p, font(letters[d.letterFont]), null),
-    })
+  if (cache.get('base')?.key !== key) {
+    let stand
+    const attach = layers => {
+      const joint = pegStand(layers, p)
+      check(joint, 'Change the font or size, or turn off the stand')
+      stand = joint.stand
+      return joint.shell
+    }
+    const body = shell(p, font(letters[d.letterFont]), null, usePins ? attach : undefined)
+    cache.set('base', { key, body, stand })
+  }
   const { info: baseInfo, parts: base } = cache.get('base').body
   const info = { ...baseInfo }
   check(
@@ -285,7 +293,7 @@ export function build(d, cache = new Map()) {
   info.name = items[0].box
   info.inset ||= 0
   if (d.stand) {
-    const stand = makeStand(base.shell, info.shell, d.depth)
+    const stand = cache.get('base').stand ?? makeStand(base.shell, info.shell, d.depth)
     info.stand = stand.box
     parts.push({ key: 'stand', role: 'stand', name: 'Display stand', file: 'stand', tris: stand.tris })
   }

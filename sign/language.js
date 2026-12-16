@@ -1,6 +1,8 @@
 const sr = {
   Assembled: 'Pregled', 'Print layout': 'Delovi', 'Reset view': 'Vrati prikaz',
   Name: 'Ime', Initial: 'Inicijal', 'Display stand': 'Postolje', 'Separate base': 'Postolje',
+  'Push-fit base': 'Postolje sa klinovima',
+  'Change the font or size, or turn off the stand': 'Promeni font ili veličinu, ili isključi postolje',
   'A separate base for standing the sign upright.': 'Za uspravno postavljanje na sto ili policu.',
   Colors: 'Boje', Letter: 'Slovo', Base: 'Baza', Grid: 'Mreža', Outline: 'Okvir', Text: 'Tekst',
   'Custom color': 'Boja po izboru', Decorations: 'Ukrasi', Weight: 'Težina', Footprints: 'Stopala',

@@ -136,6 +136,10 @@ test('a round sign gets a flat, closed, separately priced cradle', () => {
   assert.ok(quote(round) > quote({ ...round, stand: false }))
   assert.throws(() => quote({ ...round, stand: 'true' }))
   assert.throws(() => quote({ ...round, position: { x: 0, y: -48, rot: 0 } }), /above the stand/)
+  assertClosed(tris)
+})
+
+function assertClosed(tris) {
   const edges = new Map()
   for (let i = 0; i < tris.length; i += 9) {
     const vertices = [0,3,6].map(j => tris.slice(i+j,i+j+3).join(','))
@@ -146,6 +150,37 @@ test('a round sign gets a flat, closed, separately priced cradle', () => {
     })
   }
   assert.deepEqual([...new Set(edges.values())],[2])
+}
+
+test('flat stand pins fit hidden sockets in solid and lattice letters', () => {
+  const cache = new Map()
+  for (const [initial, letterType, count] of [['O','lattice',1], ['M','solid',2], ['A','lattice',2]]) {
+    const design = { ...sign, initial, letterType, version: 2, stand: true }
+    const { info, parts } = build(design, cache)
+    assert.equal(info.stand.pins, count)
+    assert.equal(info.stand.height, 4)
+    const base = parts.at(-1).tris
+    const letter = upright(parts[0].tris, { t: [0,0,0], r: 0 }, info)
+    assertClosed(base)
+    assertClosed(letter)
+    assert.ok(volume(base) < volume(build({ ...design, version: 1 }).parts.at(-1).tris))
+    const corners = (tris, height) => {
+      const points = new Set()
+      for (let i = 0; i < tris.length; i += 3)
+        if (Math.abs(tris[i+2] - height) < 0.001)
+          points.add([tris[i],tris[i+1]].map(x => Math.round(x*100)).join(','))
+      return [...points].map(pair => pair.split(',').map(Number))
+    }
+    const tips = corners(base, 9)
+    const pegs = corners(base, 8.4).filter(([x,y]) => !tips.some(([a,b]) => x === a && y === b))
+    const holes = corners(letter, 9.4)
+    assert.equal(pegs.length, count * 4)
+    for (const [x,y] of pegs)
+      assert.ok(holes.some(([a,b]) => Math.abs(x-a) === 20 && Math.abs(y-b) === 20))
+    const plain = build({ ...design, stand: false }, cache)
+    assert.deepEqual(plain.parts[0].tris, build({ ...design, stand: false }).parts[0].tris)
+    assert.notDeepEqual(plain.parts[0].tris, parts[0].tris)
+  }
 })
 
 test('base finish survives checkout and 3MF export without changing the price', async () => {

@@ -264,6 +264,7 @@ const strings = [
   'latticePos',
 ]
 let autoStand = true
+let designVersion = 2
 vt('stand').addEventListener('input', () => { autoStand = false })
 function readDesign() {
   if (autoStand) {
@@ -274,7 +275,7 @@ function readDesign() {
   vt('inset').max = (Hn * 2).toFixed(1)
   const d = {
     ...palette.values,
-    version: 1,
+    version: designVersion,
     backPlate: vt('backPlate').checked,
     stand: vt('stand').checked,
     position: wn.name,
@@ -286,6 +287,7 @@ function readDesign() {
 }
 function restore(d) {
   validate(d)
+  if (window.frameElement?.dataset.print === 'true') designVersion = d.version
   palette.restore(d)
   for (const k of [...strings, ...Object.keys(ranges)]) {
     if (k === 'inset') vt(k).max = (2 * d.thick).toFixed(1)
@@ -472,7 +474,7 @@ function display(n) {
   }
   vt('status').textContent = translate(n.issue)
   vt('standHint').textContent = l.stand
-    ? `${translate('Separate base')} · ${l.stand.w} × ${l.stand.h} × ${l.stand.height} mm`
+    ? `${translate(l.stand.pins ? 'Push-fit base' : 'Separate base')} · ${l.stand.w} × ${l.stand.h} × ${l.stand.height} mm`
     : translate('A separate base for standing the sign upright.')
   vt('export').disabled = !!n.issue
   report(translate(n.issue), readDesign())
@@ -857,7 +859,7 @@ The STL files are the same parts one by one, each flat at z = 0 (millimetres).
 
 Print flat, no supports. 0.2 mm layers work well.
 The name and each widget are two bodies: an outline or plate (${Hn} mm) with the text on top (${Rs} mm). In the split layout they are stacked: assign two filaments, or change colour at ${Hn} mm.
-${n.info.stand ? 'Print the stand flat with the groove facing up. Dry-fit the lower edge of the letter into the cradle, then glue it in place. Use split or flat layout for printing.' : ''}
+${n.info.stand?.pins ? 'Print the stand flat with pins up and the letter on its back. Align the sockets underneath the letter with the pins and slide down until seated. Check fit before pressing. Use split or flat layout for printing.' : n.info.stand ? 'Print the stand flat with the groove facing up. Dry-fit the lower edge of the letter into the cradle, then glue it in place. Use split or flat layout for printing.' : ''}
 ${n.info.lattice ? 'The lattice insert drops into the front of the shell onto a small ledge.' : ''} Glue the name and widgets on top.
 `)),
     vf(h)

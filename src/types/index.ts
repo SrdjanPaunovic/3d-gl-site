@@ -59,7 +59,7 @@ export interface SelectedVariants {
 }
 
 export interface SignDesign {
-  version: 1
+  version: 1 | 2
   stand?: boolean
   cStand?: string
   cShell: string
