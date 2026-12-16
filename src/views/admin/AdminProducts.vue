@@ -1849,7 +1849,7 @@ async function deleteProduct() {
   margin: 0;
   font-size: 0.875rem;
   color: var(--muted-color);
-  background: rgba(78, 141, 245, 0.1);
+  background: rgba(61, 193, 247, 0.1);
   border-bottom: 1px solid var(--border-color);
 }
 
@@ -1889,7 +1889,7 @@ async function deleteProduct() {
     height: 20px;
     border: 3px solid white;
     border-radius: 50%;
-    background: rgba(78, 141, 245, 0.5);
+    background: rgba(61, 193, 247, 0.5);
     box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
     transform: translate(-50%, -50%);
     pointer-events: none;

@@ -1,30 +1,17 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } from 'firebase/auth'
-import { auth } from '@/firebase'
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } from 'firebase/auth'
+import app from '@/firebase'
 import type { AdminUser } from '@/types'
 
 export const useAuthStore = defineStore('auth', () => {
+  const auth = getAuth(app)
   const user = ref<AdminUser | null>(null)
   const loading = ref(false)
   const error = ref<string | null>(null)
   const initialized = ref(false)
 
   const isAuthenticated = computed(() => !!user.value)
-
-  function initAuth(): void {
-    onAuthStateChanged(auth, (firebaseUser: User | null) => {
-      if (firebaseUser) {
-        user.value = {
-          uid: firebaseUser.uid,
-          email: firebaseUser.email || ''
-        }
-      } else {
-        user.value = null
-      }
-      initialized.value = true
-    })
-  }
 
   async function init(): Promise<void> {
     return new Promise((resolve) => {
@@ -77,7 +64,6 @@ export const useAuthStore = defineStore('auth', () => {
     initialized,
     isAuthenticated,
     init,
-    initAuth,
     login,
     logout
   }

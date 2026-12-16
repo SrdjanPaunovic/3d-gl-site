@@ -133,8 +133,7 @@ async function handleLogout() {
     
     &.active {
       background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
-      color: white;
-      box-shadow: 0 4px 15px rgba(78, 141, 245, 0.3);
+      color: var(--bg-color);
     }
     
     i {
@@ -189,7 +188,7 @@ async function handleLogout() {
   align-items: center;
   justify-content: center;
   font-weight: 600;
-  color: white;
+  color: var(--bg-color);
   font-size: 0.9rem;
 }
 

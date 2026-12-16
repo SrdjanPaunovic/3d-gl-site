@@ -1,298 +1,211 @@
 <template>
-  <main class="home-page">
-    <!-- Hero Section -->
-    <section class="hero">
-      <div class="hero-bg"></div>
-      <div class="hero-content">
-        <span class="hero-badge">🚀 Handcrafted 3D Prints</span>
-        <h1 class="hero-title">
-          <span class="gradient-text">3D Gadgets</span>
-          <span>Lab</span>
-        </h1>
-        <p class="hero-description">
-          {{ t('hero.description') || 'Jedinstveni 3D štampani proizvodi za vaš dom i kancelariju' }}
-        </p>
-        <div class="hero-actions">
-          <RouterLink to="/shop" class="btn btn-primary btn-lg">
-            <i class="fas fa-shopping-bag"></i>
-            {{ t('nav.shop') }}
+  <main>
+    <section class="hero wrap">
+      <div class="intro">
+        <div class="eyebrow">{{ sr ? '3D štampa' : '3D printing' }} &nbsp; / &nbsp; Novi Sad</div>
+        <h1>3D Gadgets<br><em>Lab</em></h1>
+        <p>{{ t('hero.description') }}.</p>
+        <div class="buttons">
+          <RouterLink class="btn btn-primary" to="/shop">
+            <ShoppingBag :size="19"/>{{ sr ? 'Pogledaj prodavnicu' : 'Shop now' }}
           </RouterLink>
-          <a href="#featured" class="btn btn-secondary btn-lg">
-            <i class="fas fa-arrow-down"></i>
-            {{ t('hero.explore') || 'Istraži' }}
-          </a>
+          <RouterLink to="/#featured">{{ sr ? 'Istraži' : 'Explore' }} <ArrowDown :size="18"/></RouterLink>
+        </div>
+      </div>
+      <div class="preview">
+        <img :src="dragon" :srcset="dragonSmall + ' 768w, ' + dragon + ' 1536w'"
+          sizes="(max-width: 760px) 100vw, 60vw" fetchpriority="high" width="1536" height="1024"
+          :alt="sr ? 'Model zglobnog zmaja' : 'Articulated dragon model'"
+          :style="{ filter: colors[chosen].filter }">
+        <div class="colors" role="group" :aria-label="sr ? 'Pregled boje' : 'Color preview'">
+          <span>{{ sr ? 'Isprobaj boju' : 'Preview color' }}</span>
+          <button v-for="(color, i) in colors" :key="color.hex" :aria-pressed="chosen === i"
+            :title="sr ? color.sr : color.en" :style="{ '--swatch': color.hex }" @click="chosen = i"/>
         </div>
       </div>
     </section>
-    
-    <!-- Featured Products Section -->
-    <section id="featured" class="featured-section">
-      <div class="container">
-        <div class="section-header">
-          <span class="section-badge">⭐ Popularno</span>
-          <h2>{{ t('home.featured') || 'Popularni proizvodi' }}</h2>
-          <p>{{ t('home.featuredSubtitle') || 'Naši najprodavaniji 3D štampani proizvodi' }}</p>
-        </div>
-        
-        <div v-if="loading" class="loading">
-          <div class="spinner"></div>
-          <span>{{ t('common.loading') || 'Učitavanje...' }}</span>
-        </div>
-        
-        <div v-else-if="featuredProducts.length === 0" class="empty-state">
-          <i class="fas fa-box-open"></i>
-          <h3>{{ t('shop.noProducts') || 'Nema proizvoda' }}</h3>
-        </div>
-        
-        <div v-else class="products-grid">
-          <ProductCard 
-            v-for="product in featuredProducts" 
-            :key="product.id" 
-            :product="product" 
-          />
-        </div>
-        
-        <div class="section-cta">
-          <RouterLink to="/shop" class="btn btn-secondary">
-            {{ t('home.viewAll') || 'Pogledaj sve proizvode' }}
-            <i class="fas fa-arrow-right"></i>
-          </RouterLink>
+    <section class="benefits">
+      <div class="wrap">
+        <div v-for="feature in features" :key="feature.title" class="feature">
+          <component :is="feature.icon" :size="34" :stroke-width="1.6"/>
+          <div><h3>{{ feature.title }}</h3><p>{{ feature.text }}</p></div>
         </div>
       </div>
     </section>
-    
-    <!-- Features Section -->
-    <section class="features-section">
-      <div class="container">
-        <div class="features-grid">
-          <div class="feature-card">
-            <div class="feature-icon">
-              <i class="fas fa-print"></i>
-            </div>
-            <h3>{{ t('features.quality') || 'Premium Kvalitet' }}</h3>
-            <p>{{ t('features.qualityDesc') || 'Visokokvalitetni 3D print sa preciznošću do 0.1mm' }}</p>
-          </div>
-          <div class="feature-card">
-            <div class="feature-icon">
-              <i class="fas fa-truck"></i>
-            </div>
-            <h3>{{ t('features.shipping') || 'Brza Dostava' }}</h3>
-            <p>{{ t('features.shippingDesc') || 'Dostava u roku od 3-5 radnih dana' }}</p>
-          </div>
-          <div class="feature-card">
-            <div class="feature-icon">
-              <i class="fas fa-palette"></i>
-            </div>
-            <h3>{{ t('features.colors') || 'Razne Boje' }}</h3>
-            <p>{{ t('features.colorsDesc') || 'Izaberite boju koja odgovara vašem stilu' }}</p>
-          </div>
-        </div>
+    <section id="featured" class="wrap collection">
+      <div class="heading">
+        <h2>{{ sr ? 'Novi proizvodi' : 'Latest products' }}</h2>
+        <RouterLink to="/shop">{{ sr ? 'Pogledaj sve' : 'View all' }} <ArrowRight :size="18"/></RouterLink>
+      </div>
+      <Catalog :limit="4" @ready="alignFaq"/>
+    </section>
+    <section id="faq" ref="faq" class="wrap faq">
+      <h2>{{ t('nav.faq') }}</h2>
+      <div>
+        <details v-for="[question, answer] in questions" :key="question">
+          <summary>{{ question }}<Plus :size="20"/></summary>
+          <p>{{ answer }}</p>
+        </details>
       </div>
     </section>
   </main>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
-import { useProductsStore } from '@/stores/products'
+import { ref, computed, defineAsyncComponent } from 'vue'
+import { ShoppingBag, ArrowDown, ArrowRight, Layers, Truck, Palette, Plus } from '@lucide/vue'
+import { useRoute } from 'vue-router'
 import { useI18n } from '@/i18n'
-import ProductCard from '@/components/shop/ProductCard.vue'
+import { productPhoto } from '@/utils/productPhoto'
 
-const productsStore = useProductsStore()
-const { t } = useI18n()
+const dragon = productPhoto('/dragon.webp')
+const dragonSmall = productPhoto('/dragon-small.webp')
 
-const loading = computed(() => productsStore.loading)
-const featuredProducts = computed(() => productsStore.products.slice(0, 4))
+const Catalog = defineAsyncComponent(() => import('@/components/shop/Catalog.vue'))
+const { t, language } = useI18n()
+const sr = computed(() => language.value === 'sr')
+const faq = ref<HTMLElement>()
+const route = useRoute()
 
-onMounted(() => {
-  if (productsStore.products.length === 0) {
-    productsStore.fetchProducts()
-  }
-})
+// The product grid above the FAQ can grow after the router scrolls.
+function alignFaq() {
+  if (route.hash === '#faq') faq.value?.scrollIntoView()
+}
+
+const chosen = ref(0)
+const colors = [
+  { sr: 'Plava', en: 'Blue', hex: '#479cff', filter: 'hue-rotate(189deg) saturate(.62) brightness(1.1)' },
+  { sr: 'Ljubičasta', en: 'Purple', hex: '#ad79ff', filter: 'hue-rotate(246deg) saturate(.8)' },
+  { sr: 'Narandžasta', en: 'Orange', hex: '#ff681f', filter: 'none' },
+  { sr: 'Zelena', en: 'Green', hex: '#9fe665', filter: 'hue-rotate(80deg) saturate(.8)' },
+  { sr: 'Srebrna', en: 'Silver', hex: '#e1e1df', filter: 'grayscale(1) brightness(1.5)' }
+]
+const features = computed(() => [
+  { icon: Layers, title: sr.value ? 'Precizna štampa' : 'Precision printing', text: sr.value ? 'Preciznost do 0,1 mm' : 'Precision down to 0.1 mm' },
+  { icon: Palette, title: sr.value ? 'Izbor boja' : 'Choice of colors', text: sr.value ? 'Boje po vašem ukusu' : 'Find a shade that suits you' },
+  { icon: Truck, title: sr.value ? 'Brza dostava' : 'Fast delivery', text: sr.value ? 'Za 3–5 radnih dana' : 'In 3–5 business days' }
+])
+const questions = computed(() => sr.value ? [
+  ['Kako biram boju?', 'Dostupne boje su prikazane uz svaki proizvod koji ima više opcija. Izaberite boju pre dodavanja u korpu.'],
+  ['Koliko košta dostava?', 'Dostava je 450 RSD. Za porudžbine od 6.000 RSD i više dostava je besplatna.'],
+  ['Kako mogu da platim?', t('checkout.cashOnDeliveryDesc')]
+] : [
+  ['How do I choose a color?', 'Products with color options show the available shades. Select one before adding the item to your cart.'],
+  ['How much is shipping?', 'Shipping costs 450 RSD and is free on orders of 6,000 RSD or more.'],
+  ['How do I pay?', t('checkout.cashOnDeliveryDesc')]
+])
 </script>
 
 <style scoped lang="scss">
-.home-page {
-  flex: 1;
-}
-
-// Hero Section
 .hero {
-  position: relative;
-  min-height: 80vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 4rem 2rem;
-  overflow: hidden;
-}
-
-.hero-bg {
-  position: absolute;
-  inset: 0;
-  background: 
-    radial-gradient(ellipse at 20% 30%, rgba(78, 141, 245, 0.15) 0%, transparent 50%),
-    radial-gradient(ellipse at 80% 70%, rgba(243, 94, 145, 0.15) 0%, transparent 50%),
-    radial-gradient(ellipse at 50% 50%, rgba(99, 102, 241, 0.1) 0%, transparent 70%);
-  z-index: 0;
-}
-
-.hero-content {
-  position: relative;
-  z-index: 1;
-  text-align: center;
-  max-width: 800px;
-}
-
-.hero-badge {
-  display: inline-block;
-  padding: 0.5rem 1.25rem;
-  background: rgba(78, 141, 245, 0.1);
-  border: 1px solid rgba(78, 141, 245, 0.3);
-  border-radius: 50px;
-  font-size: 0.9rem;
-  color: var(--primary-color);
-  margin-bottom: 1.5rem;
-}
-
-.hero-title {
-  font-size: 4rem;
-  font-weight: 800;
-  line-height: 1.1;
-  margin-bottom: 1.5rem;
-  
-  .gradient-text {
-    background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-  
-  @media (max-width: 768px) {
-    font-size: 2.5rem;
-  }
-}
-
-.hero-description {
-  font-size: 1.35rem;
-  color: var(--muted-color);
-  margin-bottom: 2.5rem;
-  max-width: 600px;
-  margin-left: auto;
-  margin-right: auto;
-  line-height: 1.6;
-  
-  @media (max-width: 768px) {
-    font-size: 1.1rem;
-  }
-}
-
-.hero-actions {
-  display: flex;
-  gap: 1rem;
-  justify-content: center;
-  flex-wrap: wrap;
-}
-
-// Featured Section
-.featured-section {
-  padding: 5rem 0;
-  background: rgba(0, 0, 0, 0.2);
-}
-
-.section-header {
-  text-align: center;
-  margin-bottom: 3rem;
-  
-  h2 {
-    font-size: 2.25rem;
-    margin-bottom: 0.5rem;
-  }
-  
-  p {
-    color: var(--muted-color);
-    font-size: 1.1rem;
-  }
-}
-
-.section-badge {
-  display: inline-block;
-  padding: 0.35rem 1rem;
-  background: rgba(243, 94, 145, 0.1);
-  border: 1px solid rgba(243, 94, 145, 0.3);
-  border-radius: 50px;
-  font-size: 0.8rem;
-  color: var(--accent-color);
-  margin-bottom: 1rem;
-}
-
-.section-cta {
-  display: flex;
-  justify-content: center;
-  margin-top: 2.5rem;
-}
-
-// Features Section
-.features-section {
-  padding: 5rem 0;
-}
-
-.features-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 2rem;
+  grid-template-columns: 43% 57%;
+  align-items: center;
+  padding-block: clamp(52px,5vw,84px);
 }
-
-.feature-card {
+.intro { z-index: 1; }
+h1 {
+  font-size: clamp(53px,7.65vw,118px);
+  font-weight: 700;
+  letter-spacing: -.067em;
+  line-height: .96;
+  white-space: nowrap;
+  margin: 25px 0;
+}
+em {
+  font-style: normal;
+  color: transparent;
+  background: var(--brand-gradient);
+  background-clip: text;
+}
+p { color: var(--muted-color); }
+.intro p { max-width: 21em; text-wrap: balance; font-size: clamp(17px,1.42vw,22px); line-height: 1.5; }
+.buttons, .buttons a, .heading a, .colors { display: flex; align-items: center; gap: 10px; }
+.buttons { gap: 32px; margin-top: 34px; }
+.buttons .btn { padding: 16px 25px; border-radius: 30px; }
+.buttons a:last-child { color: white; font-weight: 550; }
+.buttons a:last-child:hover { color: var(--primary-color); }
+.preview { position: relative; width: 107%; margin-left: -4%; }
+.preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  mask-image: radial-gradient(ellipse 75% 70%, black 70%, transparent 103%), linear-gradient(to right, transparent, black 8%, black 95%, transparent), linear-gradient(transparent, black 5%, black 91%, transparent);
+  mask-composite: intersect, intersect;
+}
+.colors {
+  position: absolute;
+  bottom: -32px;
+  right: 4%;
+  gap: 2px;
+  span { color: #c5c5c5; font-size: 13px; margin-right: 12px; }
+  button {
+    cursor: pointer;
+    background: transparent;
+    width: 35px;
+    height: 42px;
+    border: none;
+    display: grid;
+    place-items: center;
+    &::after { content: ''; background: var(--swatch); width: 21px; height: 21px; border-radius: 50%; }
+    &[aria-pressed=true]::after, &:hover::after { outline: 1.5px solid white; outline-offset: 4px; }
+  }
+}
+.benefits {
   background: var(--card-bg);
-  border: 1px solid var(--border-color);
-  border-radius: 16px;
-  padding: 2rem;
-  text-align: center;
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
-  
-  &:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
-  }
+  border-block: 1px solid var(--border-color);
+  .wrap { display: grid; grid-template-columns: repeat(3, 1fr); padding-block: 30px; }
 }
-
-.feature-icon {
-  width: 70px;
-  height: 70px;
-  margin: 0 auto 1.5rem;
-  background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
-  border-radius: 20px;
+.feature {
   display: flex;
   align-items: center;
   justify-content: center;
-  
-  i {
-    font-size: 1.75rem;
-    color: white;
-  }
+  gap: 20px;
+  & + & { border-left: 1px solid #323335; }
+  svg { color: var(--primary-color); }
+  &:nth-child(2) svg { color: #b18bf7; }
+  &:nth-child(3) svg { color: var(--accent-color); }
+  h3 { font-size: 18px; margin-bottom: 4px; }
+  p { font-size: 15px; }
 }
-
-.feature-card h3 {
-  margin-bottom: 0.75rem;
-  font-size: 1.25rem;
+.collection, .faq { padding-block: clamp(44px,5vw,80px); }
+.heading, summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.heading { margin-bottom: 30px; }
+.heading a { font-weight: 600; }
+h2 { font-size: clamp(27px,3.4vw,52px); letter-spacing: -.055em; margin: 0; }
+.faq { border-top: 1px solid var(--border-color); display: grid; grid-template-columns: 40% 1fr; }
+details { border-bottom: 1px solid var(--border-color); padding-block: 18px; }
+summary { font-size: 19px; font-weight: 600; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+details[open] svg { transform: rotate(45deg); color: var(--primary-color); }
+details p { padding-top: 12px; }
+@media(max-width: 980px) {
+  .buttons { gap: 16px; font-size: 14px; }
+  .buttons .btn { padding: 14px 18px; font-size: 14px; }
+  .feature { gap: 12px; }
 }
-
-.feature-card p {
-  color: var(--muted-color);
-  font-size: 0.95rem;
-  line-height: 1.5;
-  margin: 0;
+@media(max-width: 760px) {
+  .hero { display: flex; flex-direction: column; padding-block: 38px 18px; }
+  .intro { width: 100%; text-align: center; }
+  .eyebrow, .buttons, .colors { justify-content: center; }
+  h1 { margin: 16px 0; font-size: min(12vw,78px); }
+  br { display: none; }
+  em { margin-left: .18em; }
+  .intro p { margin: auto; max-width: 21em; }
+  .buttons { margin-top: 22px; gap: 22px; }
+  .preview { width: 106%; max-width: 520px; margin: 26px 0 0; }
+  .colors { position: static; margin-top: 5px; }
+  .benefits .wrap { padding-block: 22px; width: 100%; }
+  .feature { text-align: center; flex-direction: column; gap: 8px; padding: 0 6px; justify-content: start; }
+  .feature svg { width: 25px; height: 25px; }
+  .feature h3 { font-size: 14px; margin: 0; }
+  .feature p { display: none; }
+  .heading a { font-size: 13px; gap: 4px; }
+  .faq { display: block; }
 }
-
-// Loading
-.loading {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 4rem;
-  gap: 1rem;
-  color: var(--muted-color);
+@media(max-width: 355px) {
+  .buttons { gap: 12px; }
+  .buttons .btn { padding-inline: 12px; }
+  .feature h3 { font-size: 12px; }
 }
 </style>

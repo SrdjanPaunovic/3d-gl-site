@@ -2,12 +2,9 @@
   <main class="cart-page">
     <!-- Page Header -->
     <div class="page-header">
-      <div class="page-header-bg"></div>
       <div class="page-header-content">
-        <span class="page-badge">🛒 {{ t('cart.title') }}</span>
+        <div class="eyebrow">3D Gadgets Lab</div>
         <h1>{{ t('cart.title') }}</h1>
-        <p v-if="!isEmpty">{{ items.length }} {{ items.length === 1 ? 'artikal' : 'artikala' }} u korpi</p>
-        <p v-else>{{ t('cart.emptyMessage') }}</p>
       </div>
     </div>
 
@@ -34,11 +31,7 @@
               :key="item.itemKey" 
               class="cart-item"
             >
-              <img 
-                :src="item.image || 'https://via.placeholder.com/100x100?text=No+Image'" 
-                :alt="item.name" 
-                class="cart-item-image"
-              >
+              <FinishPreview :src="cartPreview(item)" :alt="item.name" :variants="item.variants" class="cart-item-image" />
               <div class="cart-item-details">
                 <div class="cart-item-name">{{ item.name }}</div>
                 <RouterLink v-if="item.design" :to="{ path: '/sign', query: { edit: item.itemKey } }">{{ language === 'sr' ? 'Izmeni' : 'Edit' }}</RouterLink>
@@ -53,7 +46,7 @@
               <div class="cart-item-actions">
                 <div class="quantity-control">
                   <button 
-                    class="quantity-btn" 
+                    class="quantity-btn" :aria-label="t('checkout.less')"
                     @click="updateQuantity(item.itemKey, item.quantity - 1)"
                     :disabled="item.quantity <= 1"
                   >
@@ -61,13 +54,13 @@
                   </button>
                   <span class="quantity-value">{{ item.quantity }}</span>
                   <button 
-                    class="quantity-btn" 
+                    class="quantity-btn" :aria-label="t('checkout.more')"
                     @click="updateQuantity(item.itemKey, item.quantity + 1)"
                   >
                     <i class="fas fa-plus"></i>
                   </button>
                 </div>
-                <button class="remove-btn" @click="removeItem(item.itemKey)">
+                <button class="remove-btn" :aria-label="t('cart.remove')" @click="removeItem(item.itemKey)">
                   <i class="fas fa-trash"></i>
                 </button>
               </div>
@@ -77,23 +70,23 @@
 
         <!-- Cart Summary -->
         <div class="cart-summary">
-          <h3>{{ t('cart.summary') || 'Pregled narudžbine' }}</h3>
+          <h3>{{ t('checkout.orderSummary') }}</h3>
           <div class="summary-row">
-            <span>Međuzbir</span>
+            <span>{{ t('checkout.subtotal') }}</span>
             <span>{{ formatPrice(summary.subtotal) }}</span>
           </div>
           <div class="summary-row">
-            <span>Dostava</span>
-            <span v-if="summary.shipping === 0" class="shipping-free">Besplatna</span>
+            <span>{{ t('checkout.shipping') }}</span>
+            <span v-if="summary.shipping === 0" class="shipping-free">{{ t('checkout.free') }}</span>
             <span v-else>{{ formatPrice(summary.shipping) }}</span>
           </div>
           <div v-if="summary.amountToFreeShipping > 0" class="free-shipping-hint">
             <i class="fas fa-truck"></i>
-            Još {{ formatPrice(summary.amountToFreeShipping) }} do besplatne dostave!
+            {{ t('checkout.remaining').replace('{amount}', formatPrice(summary.amountToFreeShipping)) }}
           </div>
           <div class="shipping-note">
             <i class="fas fa-info-circle"></i>
-            Cena dostave može varirati u zavisnosti od kurirske službe
+            {{ t('checkout.note') }}
           </div>
           <div class="summary-divider"></div>
           <div class="summary-row summary-total">
@@ -117,7 +110,9 @@
 </template>
 
 <script setup lang="ts">
+import FinishPreview from '@/components/shop/FinishPreview.vue'
 import { computed } from 'vue'
+import { cartPreview } from '@/utils/studio'
 import { useCartStore } from '@/stores/cart'
 import { useI18n } from '@/i18n'
 import { formatPrice } from '@/utils/format'
@@ -139,47 +134,6 @@ const { updateQuantity, removeItem, formatVariants } = cartStore
   flex-direction: column;
 }
 
-.page-header {
-  position: relative;
-  padding: 3rem 2rem;
-  text-align: center;
-  overflow: hidden;
-}
-
-.page-header-bg {
-  position: absolute;
-  inset: 0;
-  background: 
-    radial-gradient(ellipse at 30% 50%, rgba(78, 141, 245, 0.1) 0%, transparent 50%),
-    radial-gradient(ellipse at 70% 50%, rgba(243, 94, 145, 0.1) 0%, transparent 50%);
-  z-index: 0;
-}
-
-.page-header-content {
-  position: relative;
-  z-index: 1;
-}
-
-.page-badge {
-  display: inline-block;
-  padding: 0.4rem 1rem;
-  background: rgba(78, 141, 245, 0.1);
-  border: 1px solid rgba(78, 141, 245, 0.3);
-  border-radius: 50px;
-  font-size: 0.85rem;
-  color: var(--primary-color);
-  margin-bottom: 1rem;
-}
-
-.page-header h1 {
-  font-size: 2rem;
-  margin-bottom: 0.5rem;
-}
-
-.page-header p {
-  color: var(--muted-color);
-  margin: 0;
-}
 
 .cart-container {
   flex: 1;
@@ -200,7 +154,7 @@ const { updateQuantity, removeItem, formatVariants } = cartStore
     width: 100px;
     height: 100px;
     margin: 0 auto 1.5rem;
-    background: rgba(78, 141, 245, 0.1);
+    background: rgba(61, 193, 247, 0.1);
     border-radius: 50%;
     display: flex;
     align-items: center;

@@ -101,8 +101,8 @@ async function handleLogin() {
   position: absolute;
   inset: 0;
   background: 
-    radial-gradient(ellipse at 30% 30%, rgba(78, 141, 245, 0.15) 0%, transparent 50%),
-    radial-gradient(ellipse at 70% 70%, rgba(243, 94, 145, 0.15) 0%, transparent 50%);
+    radial-gradient(ellipse at 30% 30%, rgba(61, 193, 247, 0.15) 0%, transparent 50%),
+    radial-gradient(ellipse at 70% 70%, rgba(247, 98, 159, 0.15) 0%, transparent 50%);
   z-index: 0;
 }
 
@@ -144,7 +144,7 @@ async function handleLogin() {
   
   i {
     font-size: 2rem;
-    color: white;
+    color: var(--bg-color);
   }
 }
 
@@ -179,7 +179,7 @@ async function handleLogin() {
   &:focus {
     outline: none;
     border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px rgba(78, 141, 245, 0.15);
+    box-shadow: 0 0 0 3px rgba(61, 193, 247, 0.15);
   }
   
   &::placeholder {

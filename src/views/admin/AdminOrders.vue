@@ -107,7 +107,7 @@
           <div class="order-items">
             <h3>{{ t('admin.items') }}</h3>
             <div class="order-item" v-for="(item, index) in selectedOrder.items" :key="index">
-              <img :src="item.image" :alt="item.name" class="item-image">
+              <FinishPreview :src="cartPreview(item)" :alt="item.name" :variants="item.variants" class="item-image" />
               <div class="item-details">
                 <h4>{{ item.name }}</h4>
                 <button v-if="item.design && item.productId === 'sign-v1' && selectedOrder.signPriced === true"
@@ -145,6 +145,8 @@
 </template>
 
 <script setup lang="ts">
+import FinishPreview from '@/components/shop/FinishPreview.vue'
+import { cartPreview } from '@/utils/studio'
 import { ref, computed, onMounted } from 'vue'
 import { useOrdersStore } from '@/stores/orders'
 import { useI18n } from '@/i18n'

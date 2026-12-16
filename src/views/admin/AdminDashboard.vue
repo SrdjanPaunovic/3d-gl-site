@@ -304,7 +304,7 @@ function formatDate(date: string | Date) {
   flex-shrink: 0;
   
   &.products {
-    background: rgba(78, 141, 245, 0.15);
+    background: rgba(61, 193, 247, 0.15);
     color: var(--primary-color);
   }
   
@@ -319,7 +319,7 @@ function formatDate(date: string | Date) {
   }
   
   &.revenue {
-    background: rgba(243, 94, 145, 0.15);
+    background: rgba(247, 98, 159, 0.15);
     color: var(--accent-color);
   }
 }
@@ -414,7 +414,7 @@ function formatDate(date: string | Date) {
   }
   
   &.processing {
-    background: rgba(78, 141, 245, 0.15);
+    background: rgba(61, 193, 247, 0.15);
     color: var(--primary-color);
   }
   
