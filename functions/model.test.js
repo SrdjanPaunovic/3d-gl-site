@@ -1,0 +1,119 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { build, widgets } from './model.js'
+import { volume, quote, roundPrice } from './pricing.js'
+const sign = {
+  version: 1,
+  name: 'Mila',
+  initial: '',
+  letterType: 'lattice',
+  letterFont: 0,
+  nameFont: 0,
+  letterHeight: 120,
+  depth: 18,
+  cell: 8,
+  bar: 1.6,
+  outline: 2,
+  inset: 0,
+  thick: 1.2,
+  pattern: 'diamond',
+  latticePos: 'front',
+  backPlate: true,
+  nameSize: 46,
+  cShell: '#1f7a86',
+  cName: '#f4ecdc',
+  cOutline: '#1b232b',
+  cLattice: '#f4ecdc',
+  position: { x: 0, y: -12, rot: 8 },
+  widgets: [],
+}
+test('volume, rounding and parts', () => {
+  assert.equal(roundPrice(2142), 2200)
+  assert.equal(roundPrice(2200), 2200)
+  assert.equal(volume([1, 0, 0, 0, 1, 0, 0, 0, 1]), 1 / 6)
+  const m = build(sign)
+  assert.equal(m.issue, '')
+  assert.deepEqual(
+    m.parts.map((p) => p.key),
+    ['shell', 'lattice', 'nameBase', 'nameTop'],
+  )
+  for (const part of m.parts) assert.ok(volume(part.tris) > 0)
+  assert.ok(quote(sign) > 0)
+  assert.ok(quote({ ...sign, letterType: 'solid' }) > quote(sign))
+})
+test('all widgets produce parts', () => {
+  for (const [kind, [, text, icon]] of Object.entries(widgets)) {
+    const w = {
+      id: 'w1',
+      kind,
+      text,
+      icon,
+      font: 0,
+      size: 13,
+      style: icon === 'none' ? 'tag' : 'shape',
+      position: { x: -34, y: 37, rot: 0 },
+    }
+    const m = build({ ...sign, widgets: [w] })
+    assert.equal(m.issue, '', kind + ' ' + m.issue)
+    assert.ok(m.parts.some((p) => p.key === 'w1Base'))
+  }
+})
+test('reject invalid designs', () => {
+  for (const bad of [
+    { cell: 0 },
+    { name: '' },
+    { position: { x: 200, y: 200, rot: 0 } },
+    { initial: '@' },
+    { widgets: Array(10).fill({}) },
+  ])
+    assert.throws(() => quote({ ...sign, ...bad }))
+})
+
+import { order } from './order.js'
+import { I0, P0 } from './vendor.js'
+test('print exports for recessed letters', () => {
+  const { parts } = build({ ...sign, inset: 0.8 })
+  for (const p of parts) {
+    const stl = P0(p.tris)
+    assert.equal(stl.byteLength, 84 + (50 * p.tris.length) / 9)
+    assert.equal(
+      new DataView(stl.buffer).getUint32(80, true),
+      p.tris.length / 9,
+    )
+  }
+  const xml = I0(
+    parts.map((p) => ({ ...p, color: '#ffeecc', t: [0, 0, 0], r: 0 })),
+  )
+  assert.equal(xml.match(/<mesh>/g).length, parts.length)
+})
+test('mixed checkout reprices all lines and preserves the design', async () => {
+  const price = quote(sign)
+  const items = [
+    { productId: 'sign-v1', design: sign, quantity: 2, price },
+    {
+      productId: 'sku',
+      quantity: 1,
+      variants: { Color: { value: 'Blue', priceModifier: -500 } },
+      price: 350,
+    },
+  ]
+  const load = async () => ({
+    name: 'Sample',
+    price: 300,
+    variants: { Color: [{ value: 'Blue', priceModifier: 50 }] },
+  })
+  const customer = {
+    name: 'Test',
+    email: 'test@example.com',
+    phone: '123',
+    address: '1',
+    city: 'Test',
+  }
+  const body = { customer, items, total: price * 2 + 350 + 450 }
+  const result = await order(body, load)
+  assert.deepEqual(result.items[0].design, sign)
+  assert.equal(result.shipping, 450)
+  await assert.rejects(order({ ...body, total: 1 }, load))
+  items[0].price = 1
+  await assert.rejects(order(body, load))
+})

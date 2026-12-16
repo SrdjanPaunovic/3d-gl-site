@@ -58,7 +58,15 @@ export interface SelectedVariants {
   [variantName: string]: SelectedVariant
 }
 
+export interface SignDesign {
+  version: 1
+  name: string
+  letterHeight: number
+  widgets: { kind: string; text: string }[]
+}
+
 export interface CartItem {
+  design?: SignDesign
   itemKey: string
   productId: string
   name: string
@@ -82,6 +90,7 @@ export interface Customer {
 }
 
 export interface OrderItem {
+  design?: SignDesign
   productId: string
   name: string
   price: number
@@ -91,6 +100,7 @@ export interface OrderItem {
 }
 
 export interface Order {
+  signPriced?: boolean
   id: string
   orderNumber: string
   customer: Customer

@@ -41,6 +41,7 @@
               >
               <div class="cart-item-details">
                 <div class="cart-item-name">{{ item.name }}</div>
+                <RouterLink v-if="item.design" :to="{ path: '/sign', query: { edit: item.itemKey } }">{{ language === 'sr' ? 'Izmeni' : 'Edit' }}</RouterLink>
                 <div v-if="item.variants && Object.keys(item.variants).length" class="cart-item-variants">
                   {{ formatVariants(item.variants) }}
                 </div>
@@ -122,7 +123,7 @@ import { useI18n } from '@/i18n'
 import { formatPrice } from '@/utils/format'
 
 const cartStore = useCartStore()
-const { t } = useI18n()
+const { t, language } = useI18n()
 
 const items = computed(() => cartStore.items)
 const summary = computed(() => cartStore.summary)

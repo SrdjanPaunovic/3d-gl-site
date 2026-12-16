@@ -10,6 +10,7 @@
       </div>
     </div>
 
+    <RouterLink to="/sign" class="btn btn-primary">{{ language === 'sr' ? 'Napravi 3D ime' : 'Design a 3D name sign' }}</RouterLink>
     <div class="shop-content container">
       <!-- Loading State -->
       <div v-if="loading" class="loading">
@@ -47,7 +48,7 @@ import { useI18n } from '@/i18n'
 import ProductCard from '@/components/shop/ProductCard.vue'
 
 const productsStore = useProductsStore()
-const { t } = useI18n()
+const { t, language } = useI18n()
 
 const loading = computed(() => productsStore.loading)
 const products = computed(() => productsStore.products)

@@ -52,7 +52,8 @@ service cloud.firestore {
     
     // Orders - anyone can create, only authenticated users can read/update
     match /orders/{orderId} {
-      allow create: if true;
+      // Only the order function may mark a sign as priced.
+      allow create: if !('signPriced' in request.resource.data);
       allow read, update: if request.auth != null;
       allow delete: if request.auth != null;
     }

@@ -110,6 +110,9 @@
               <img :src="item.image" :alt="item.name" class="item-image">
               <div class="item-details">
                 <h4>{{ item.name }}</h4>
+                <button v-if="item.design && item.productId === 'sign-v1' && selectedOrder.signPriced === true"
+                  type="button" @click="printSign(item.design)">3MF / STL</button>
+                <strong v-else-if="item.design || item.productId === 'sign-v1'">Cena nije potvrđena / Unverified price</strong>
                 <p class="item-variants" v-if="item.variants">
                   <span v-for="(value, key) in item.variants" :key="key" class="variant-tag">
                     {{ key }}: {{ value }}
@@ -134,6 +137,11 @@
       </div>
     </div>
   </div>
+  <dialog ref="printDialog" @close="printDesign = null" style="width: 96vw; margin: auto">
+    <button type="button" @click="printDialog?.close()">× {{ t('admin.orders') }}</button>
+    <iframe v-if="printDesign" title="3MF / STL" data-print="true" :data-design="JSON.stringify(printDesign)"
+      src="/sign/editor.html" style="width: 100%; height: 80dvh; border: none" />
+  </dialog>
 </template>
 
 <script setup lang="ts">
@@ -141,7 +149,14 @@ import { ref, computed, onMounted } from 'vue'
 import { useOrdersStore } from '@/stores/orders'
 import { useI18n } from '@/i18n'
 import { formatPrice } from '@/utils/format'
-import type { Order } from '@/types'
+import type { Order, SignDesign } from '@/types'
+
+const printDialog = ref<HTMLDialogElement>()
+const printDesign = ref<SignDesign | null>(null)
+function printSign(design: SignDesign) {
+  printDesign.value = design
+  printDialog.value?.showModal()
+}
 
 const ordersStore = useOrdersStore()
 const { t } = useI18n()

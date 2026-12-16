@@ -112,6 +112,13 @@ export const useCartStore = defineStore('cart', () => {
     save()
   }
 
+  function saveSign(item: CartItem) {
+    const index = items.value.findIndex(i => i.itemKey === item.itemKey)
+    if (index < 0) items.value.push(item)
+    else items.value[index] = item
+    save()
+  }
+
   // Update item quantity
   function updateQuantity(itemKey: string, quantity: number): void {
     const index = items.value.findIndex(item => item.itemKey === itemKey)
@@ -155,6 +162,7 @@ export const useCartStore = defineStore('cart', () => {
     isEmpty,
     summary,
     addItem,
+    saveSign,
     updateQuantity,
     removeItem,
     clearCart,
