@@ -1,4 +1,5 @@
 // Adapted from the supplied Lattice Initial Sign Maker.
+import { upright } from '../functions/stand.js'
 import {
   La,
   Da,
@@ -259,12 +260,19 @@ const strings = [
   'latticePos',
   ...colors,
 ]
+let autoStand = true
+vt('stand').addEventListener('input', () => { autoStand = false })
 function readDesign() {
+  if (autoStand) {
+    const initial = vt('initial').value || vt('name').value.trim()[0] || ''
+    vt('stand').checked = /^[CGJOQSU0689СОЈЗФЏ]$/iu.test(initial)
+  }
   Hn = Rs = +vt('thick').value
   vt('inset').max = (Hn * 2).toFixed(1)
   const d = {
     version: 1,
     backPlate: vt('backPlate').checked,
+    stand: vt('stand').checked,
     position: wn.name,
     widgets: As.map((w) => ({ ...w, position: wn[w.id] })),
   }
@@ -279,6 +287,8 @@ function restore(d) {
     vt(k).value = d[k]
   }
   vt('backPlate').checked = d.backPlate
+  autoStand = false
+  vt('stand').checked = !!d.stand
   wn.name = d.position
   for (const w of d.widgets) {
     mC(w.kind)
@@ -335,6 +345,16 @@ function kf(n, e = Po) {
           r: x.rot,
         }))
     }
+    if (s.stand) {
+      if (e === 'grouped') {
+        for (const part of n.parts) {
+          const tris = part.key === 'stand' ? part.tris : upright(part.tris, t[part.key], s)
+          t[part.key] = { tris, t: [0, 0, 0], r: 0 }
+        }
+      } else {
+        t.stand = { t: [0, s.stand.bottom, s.depth / 2], r: 0, tilt: -Math.PI / 2 }
+      }
+    }
     return t
   }
   let l = (g, x) =>
@@ -349,7 +369,7 @@ function kf(n, e = Po) {
             },
           ]
         : [],
-    h = [...l('shell', s.shell), ...l('lattice', s.lattice)]
+    h = [...l('shell', s.shell), ...l('lattice', s.lattice), ...l('stand', s.stand)]
   for (let g of n.items)
     (h.push(...l(g.id + 'Base', g.box)),
       e === 'flat' && h.push(...l(g.id + 'Top', g.box)))
@@ -369,10 +389,11 @@ function V0(n, e, t) {
   let s = {}
   for (let l of e.parts) {
     let h = new Qn()
-    ;(h.setAttribute('position', new Ci(l.tris, 3)), h.computeVertexNormals())
+    ;(h.setAttribute('position', new Ci(t[l.key]?.tris ?? l.tris, 3)), h.computeVertexNormals())
     let d = new mi(h, cu[l.role]),
       g = t[l.key] || { t: [0, 0, 0], r: 0 }
     ;(d.position.set(...g.t),
+      (d.rotation.x = g.tilt ?? 0),
       (d.rotation.z = Wi.degToRad(g.r)),
       n.add(d),
       (s[l.key] = d))
@@ -389,7 +410,7 @@ function H0() {
         Math.tan(Wi.degToRad(Yi.fov / 2))) *
         1.25 +
       t.z,
-    h = Po === 'assembled' ? new he(-0.42, -0.18, 1) : new he(0, -0.45, 1)
+    h = Po === 'assembled' ? new he(-0.42, In?.info.stand ? 0.24 : -0.18, 1) : new he(0, -0.45, 1)
   ;(Yi.position.copy(e).add(h.normalize().multiplyScalar(l)),
     (Yi.near = l / 50),
     (Yi.far = l * 10),
@@ -405,6 +426,7 @@ function X0() {
   dispatch()
 }
 function display(n) {
+  if (!!In?.info.stand !== !!n.info.stand) lu = true
   In = n
   let e = n.p
   ;(U0 || (vt('initial').placeholder = e.initial),
@@ -440,6 +462,9 @@ function display(n) {
       : '') +
     (l.name ? `  \xB7  Name ${h(l.name.w)} \xD7 ${h(l.name.h)} mm` : '')
   vt('status').textContent = n.issue
+  vt('standHint').textContent = l.stand
+    ? `Separate base · ${l.stand.w} × ${l.stand.h} × ${l.stand.height} mm · matches the shell`
+    : 'A separate base for standing the sign upright.'
   vt('export').disabled = !!n.issue
   report(n.issue, readDesign())
   if (lu) {
@@ -797,7 +822,7 @@ function _C() {
     s = n.parts.map((d) => ({
       name: d.name,
       color: vt(z0[d.role]).value,
-      tris: d.tris,
+      tris: t[d.key].tris ?? d.tris,
       r: t[d.key].r,
       t: [
         t[d.key].t[0] + za[0] + ar / 2,
@@ -823,7 +848,8 @@ The STL files are the same parts one by one, each flat at z = 0 (millimetres).
 
 Print flat, no supports. 0.2 mm layers work well.
 The name and each widget are two bodies: an outline or plate (${Hn} mm) with the text on top (${Rs} mm). In the split layout they are stacked: assign two filaments, or change colour at ${Hn} mm.
-The lattice insert drops into the front of the shell onto a small ledge. Glue the name and widgets on top.
+${n.info.stand ? 'Print the stand flat with the groove facing up. Dry-fit the lower edge of the letter into the cradle, then glue it in place. Use split or flat layout for printing.' : ''}
+${n.info.lattice ? 'The lattice insert drops into the front of the shell onto a small ledge.' : ''} Glue the name and widgets on top.
 `)),
     vf(h)
   )

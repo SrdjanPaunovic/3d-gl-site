@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { build, widgets } from './model.js'
+import { upright } from './stand.js'
 import { volume, quote, roundPrice } from './pricing.js'
 const sign = {
   version: 1,
@@ -116,4 +117,33 @@ test('mixed checkout reprices all lines and preserves the design', async () => {
   await assert.rejects(order({ ...body, total: 1 }, load))
   items[0].price = 1
   await assert.rejects(order(body, load))
+})
+
+test('a round sign gets a flat, closed, separately priced cradle', () => {
+  const round = { ...sign, name: 'Olga', stand: true }
+  const { parts, info, issue } = build(round)
+  assert.equal(issue, '')
+  const { tris } = parts.find(p => p.key === 'stand')
+  const shell = upright(parts[0].tris, { t: [0, 0, 0], r: 0 }, info)
+  assert.ok(Math.abs(Math.min(...shell.filter((_, i) => i % 3 === 2)) - 4) < 0.001)
+  assert.equal(P0(tris).byteLength, 84 + (50 * tris.length) / 9)
+  const heights = tris.filter((_, i) => i % 3 === 2)
+  assert.equal(Math.min(...heights), 0)
+  assert.equal(Math.max(...heights), info.stand.height)
+  assert.ok(heights.includes(4))
+  assert.ok(volume(tris) > info.stand.w * info.stand.h * 4)
+  assert.ok(volume(tris) < info.stand.w * info.stand.h * info.stand.height)
+  assert.ok(quote(round) > quote({ ...round, stand: false }))
+  assert.throws(() => quote({ ...round, stand: 'true' }))
+  assert.throws(() => quote({ ...round, position: { x: 0, y: -48, rot: 0 } }), /above the stand/)
+  const edges = new Map()
+  for (let i = 0; i < tris.length; i += 9) {
+    const vertices = [0,3,6].map(j => tris.slice(i+j,i+j+3).join(','))
+    vertices.forEach((a, j) => {
+      const b = vertices[(j+1)%3]
+      const key = [a,b].sort().join('/')
+      edges.set(key,(edges.get(key) || 0) + 1)
+    })
+  }
+  assert.deepEqual([...new Set(edges.values())],[2])
 })

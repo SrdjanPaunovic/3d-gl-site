@@ -60,6 +60,7 @@ export interface SelectedVariants {
 
 export interface SignDesign {
   version: 1
+  stand?: boolean
   name: string
   letterHeight: number
   widgets: { kind: string; text: string }[]

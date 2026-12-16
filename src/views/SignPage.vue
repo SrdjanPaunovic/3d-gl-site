@@ -70,6 +70,7 @@ async function requestPrice() {
 function save() {
   if (!design || !price.value) return
   const details = [design.letterHeight + ' mm', ...design.widgets.map(w => w.text || w.kind)]
+  if (design.stand) details.push(sr.value ? 'Postolje' : 'Stand')
   cart.saveSign({
     productId: 'sign-v1', itemKey: existing?.itemKey ?? crypto.randomUUID(), design,
     name: '3D · ' + design.name, image: '/logo-transparent.png', quantity: existing?.quantity ?? 1,

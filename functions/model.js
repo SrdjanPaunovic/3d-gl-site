@@ -1,4 +1,5 @@
 // Shared by the browser and the quote service. All lengths are millimetres.
+import { makeStand } from './stand.js'
 import {
   La as letters,
   Da as scripts,
@@ -78,6 +79,7 @@ function position(p) {
 }
 export function validate(d) {
   check(d.version === 1 && Array.isArray(d.widgets) && d.widgets.length <= 9)
+  check(d.stand === undefined || typeof d.stand === 'boolean')
   for (const [key, limits] of Object.entries(ranges)) number(d[key], ...limits)
   for (const key of colors)
     check(typeof d[key] === 'string' && /^#[a-f0-9]{6}$/i.test(d[key]))
@@ -268,14 +270,22 @@ export function build(d, cache = new Map()) {
   })
   info.name = items[0].box
   info.inset ||= 0
+  if (d.stand) {
+    const stand = makeStand(base.shell, info.shell, d.depth)
+    info.stand = stand.box
+    parts.push({ key: 'stand', role: 'shell', name: 'Display stand', file: 'stand', tris: stand.tris })
+  }
   // Keep rendering invalid placements so the customer can drag them back.
   let issue = ''
   if (
-    [info.shell, ...items.map((i) => i.box)].some(
+    [info.shell, ...(info.stand ? [info.stand] : []), ...items.map((i) => i.box)].some(
       (b) => Math.max(b.w, b.h) > 250,
     )
   )
     issue = 'Reduce the size to fit the print bed'
+  else if (info.stand && footprints.some(paths => paths.some(path =>
+    path.some(p => p.Y / scale < info.stand.bottom + info.stand.height)
+  ))) issue = 'Move the name and widgets above the stand'
   else if (footprints.some((f) => area(intersect(f, info.support)) < 2))
     issue = 'Move each piece onto the letter'
   else if (
