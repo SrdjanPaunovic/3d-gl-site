@@ -1,8 +1,8 @@
 // Shared by the browser and the quote service. All lengths are millimetres.
 import { makeStand, pegStand } from './stand.js'
 import {
-  La as letters,
-  Da as scripts,
+  La as originalLetters,
+  Da as originalScripts,
   S0 as parse,
   ou as label,
   A0 as transform,
@@ -12,9 +12,28 @@ import {
   zt as scale,
 } from './vendor.js'
 
+function face(label, weight) {
+  const id = label.toLowerCase().replaceAll(' ', '-')
+  const sources = ['latin', 'latin-ext', 'cyrillic'].map(s => `${id}-${s}-${weight}-normal.woff`)
+  return { label, weight, sources, cyr: true }
+}
+
+// Each picker stores its own numeric indices in orders. Append to each
+// original list independently, including the deduplicated widget list.
+const block = [
+  face('Nunito', 900), face('Montserrat', 900), face('Roboto Slab', 900),
+  face('Exo 2', 900), face('Unbounded', 900), face('Oswald', 700),
+]
+const decorative = [
+  face('Playpen Sans', 800), face('Shantell Sans', 800), face('Balsamiq Sans', 700),
+  face('Alegreya', 900),
+]
+export const letters = [...originalLetters, ...block]
+export const scripts = [...originalScripts, ...decorative, ...block]
 export const fonts = [
-  ...letters,
-  ...scripts.filter((f) => !letters.some((l) => l.label === f.label)),
+  ...originalLetters,
+  ...originalScripts.filter(f => !originalLetters.some(l => l.label === f.label)),
+  ...block, ...decorative,
 ]
 export const widgets = {
   weight: ['Weight', '3450 g', 'scale'],
@@ -53,8 +72,18 @@ export const ranges = {
   nameFont: [0, scripts.length - 1, 1],
 }
 const loaded = new Map()
-function font(f) {
-  if (!loaded.has(f)) loaded.set(f, parse(f.files))
+export function font(f) {
+  if (!loaded.has(f)) {
+    // Browser and worker preload the selected WOFFs. Node 22 reads the same
+    // assets synchronously on first use for server-side validation and quotes.
+    const files = f.files ?? f.sources.map(name =>
+      process.getBuiltinModule('fs').readFileSync(new URL('./fonts/' + name, import.meta.url)))
+    const faces = parse(files)
+    // The bundled parser cannot shape contextual GSUB format 2. Use the
+    // encoded glyph outlines with kerning for the new static fonts only.
+    if (f.sources) for (const face of faces) delete face.tables.gsub
+    loaded.set(f, faces)
+  }
   return loaded.get(f)
 }
 export class DesignError extends Error {}
@@ -78,11 +107,12 @@ function text(value, face) {
     'Enter text for each piece',
   )
   check(
-    [...value].every(
-      (c) => c === ' ' || font(face).some((f) => f.charToGlyphIndex(c) > 0),
-    ),
+    supports(face, value),
     'Choose a font that supports your text',
   )
+}
+export function supports(face, value) {
+  return [...value].every(c => c === ' ' || font(face).some(f => f.charToGlyphIndex(c) > 0))
 }
 function position(p) {
   number(p.x, -220, 220, 0.5)

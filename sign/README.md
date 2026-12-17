@@ -8,6 +8,12 @@ The shop links to /sign. The iframe loads editor.html only on demand. The suppli
 - `npm run dev` serves the preview and a local quote endpoint. For local order writes run the Functions and Firestore emulators together on the default ports. Vite proxies sign orders to the Functions emulator. Use test email settings since checkout also uses the shop's existing email flow.
 - In admin orders open **3MF / STL** and select **Prepare for printing**. Split keeps each two-colour label stacked. Flat lays out every body separately. Inspect fit and layer changes in the slicer. Larger layouts may require multiple plates.
 
+## Font catalogue
+
+The original picker indices are stored in orders. Append new faces independently to each list in functions/model.js. The six new block faces are available for initials, names and widgets. Four decorative faces are limited to names and widgets. The editor uses the model's text contours for the samples and loads extra WOFF files on demand. Deploy signApi before hosting when adding fonts.
+
+The new files in functions/fonts are unmodified normal WOFF subsets (latin, latin-ext and cyrillic) from @fontsource packages version 5.3.1. Their file names identify the package and weight. Each package's SIL Open Font License and copyright notice is distributed in public/sign-licenses under its package name. Use Node 22 for the function and local tests.
+
 ## Before launch
 
 1. Apply the order create rule from SETUP.md in the active Firestore rules, preserving any stricter checks. The server alone must be able to set signPriced on creation. Check for overlapping permissive rules. Legacy catalogue checkout still writes directly to Firestore.

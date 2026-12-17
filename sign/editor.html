@@ -28,6 +28,10 @@
         <div class="row"><label for="name">Name</label><input type="text" id="name" value="Mila" maxlength="24" autocomplete="off"></div>
         <div class="row"><label for="initial">Initial</label><input type="text" id="initial" maxlength="1" placeholder="M" autocomplete="off"></div>
       </div>
+      <div class="font-fields">
+        <div class="row"><label for="nameFont">Name font</label><select id="nameFont"></select></div>
+        <div class="row"><label for="letterFont">Initial font</label><select id="letterFont"></select></div>
+      </div>
       <label class="check" for="stand"><input type="checkbox" id="stand"> Display stand</label>
       <p class="note" id="standHint">A separate base for standing the sign upright.</p>
       <p class="note" id="status"></p>
@@ -64,18 +68,16 @@
       <p class="note" id="widgetHint">Drag pieces to position them. Turn the orange handle to rotate.</p>
     </section>
     <details>
-      <summary>Letter, fonts and layout</summary>
+      <summary>Letter and layout</summary>
     <section>
       <h2>Letter</h2>
       <div class="row"><label for="letterType">Type</label><select id="letterType"><option value="lattice">Lattice: shell with a lattice insert</option><option value="solid">Solid: one block, pieces pressed in</option></select></div>
-      <div class="row"><label for="letterFont">Font</label><select id="letterFont"></select></div>
       <div class="row"><label for="letterHeight">Height <output id="letterHeightOut"></output></label><input type="range" id="letterHeight" min="60" max="220" step="5" value="120"></div>
       <div class="row"><label for="depth">Depth <output id="depthOut"></output></label><input type="range" id="depth" min="8" max="40" step="1" value="18"></div>
       <label class="check" for="backPlate" data-lat><input type="checkbox" id="backPlate" checked> Closed back</label>
     </section>
     <section>
       <h2>Name</h2>
-      <div class="row"><label for="nameFont">Font</label><select id="nameFont"></select></div>
       <div class="row"><label for="nameSize">Size <output id="nameSizeOut"></output></label><input type="range" id="nameSize" min="15" max="90" step="1" value="46"></div>
       <div class="row"><label for="outline">Outline width <output id="outlineOut"></output></label><input type="range" id="outline" min="0.8" max="4" step="0.2" value="2"></div>
     </section>
