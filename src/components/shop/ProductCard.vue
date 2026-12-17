@@ -60,7 +60,12 @@
     
     <div class="product-info">
       <h3 class="product-name">{{ product.name }}</h3>
-      <div class="product-price">{{ formatPrice(displayPrice) }}</div>
+      <div v-if="customizable" class="product-price">
+        {{ displayPrice ? formatPrice(displayPrice) : (language === 'sr' ? 'Cena zavisi od dizajna' : 'Priced by design') }}
+        <small v-if="displayPrice">{{ language === 'sr' ? 'za prikazani model' : 'for the design shown' }}</small>
+      </div>
+      <div v-else class="product-price">{{ formatPrice(displayPrice) }}</div>
+      <p v-if="customizable" class="design-hint">{{ product.description }}</p>
       
       <!-- Variants -->
       <div v-if="hasVariants" class="product-variants">
@@ -103,7 +108,18 @@
         </div>
       </div>
       
-      <button class="btn btn-primary btn-add-to-cart" @click="handleAddToCart">
+      <form v-if="customizable" class="sign-options" @submit.prevent="customize">
+        <label class="variant-label">
+          {{ language === 'sr' ? 'Ime na slovu' : 'Name on the letter' }}
+          <input v-model="signName" type="text" class="form-control" maxlength="24" autocomplete="off"
+            :placeholder="language === 'sr' ? 'Npr. Mila' : 'e.g. Mila'">
+        </label>
+        <button type="submit" class="btn btn-primary btn-add-to-cart">
+          <Palette :size="18" aria-hidden="true"/>
+          <span>{{ language === 'sr' ? 'Prilagodi' : 'Customize' }}</span>
+        </button>
+      </form>
+      <button v-else class="btn btn-primary btn-add-to-cart" @click="handleAddToCart">
         <ShoppingBag :size="18"/>
         <span>{{ t('shop.addToCart') }}</span>
       </button>
@@ -113,7 +129,9 @@
 
 <script setup lang="ts">
 import FinishPreview from './FinishPreview.vue'
-import { ZoomIn, X, ChevronLeft, ChevronRight, ShoppingBag } from '@lucide/vue'
+import { useRouter } from 'vue-router'
+import { signColors } from '@/utils/signProduct'
+import { Palette, ZoomIn, X, ChevronLeft, ChevronRight, ShoppingBag } from '@lucide/vue'
 import { ref, computed, onBeforeUnmount, nextTick } from 'vue'
 import type { Product, VariantValue, SelectedVariants, ProductImage, Variant } from '@/types'
 import { storefrontProduct, studioIndex, thumbnail, usagePhotos } from '@/utils/studio'
@@ -131,6 +149,7 @@ interface NormalizedVariant {
 
 const props = defineProps<{
   product: Product
+  customizable?: boolean
 }>()
 
 const cartStore = useCartStore()
@@ -141,6 +160,16 @@ const isStudio = computed(() => product.value !== props.product)
 
 const currentImageIndex = ref(0)
 const selectedVariants = ref<SelectedVariants>({})
+const router = useRouter()
+const signName = ref('')
+
+function customize() {
+  const hex = Object.values(selectedVariants.value)[0]?.colorHex
+  const color = signColors.find(option => option.hex === hex)?.slug
+  // Keep personal text out of shared links and advertising URLs.
+  router.push({ path: '/sign', query: { color }, state: { signName: signName.value.trim() } })
+}
+
 const showLightbox = ref(false)
 
 // Lightbox functions
@@ -459,6 +488,20 @@ function handleAddToCart(): void {
   font-weight: 700;
   color: var(--primary-color);
   margin-bottom: 1rem;
+}
+
+.product-price small, .design-hint {
+  font-size: .875rem;
+  color: var(--muted-color);
+  font-weight: 400;
+}
+.design-hint { margin-bottom: 1rem; }
+.sign-options {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  label { margin-bottom: 1.25rem; }
+  input { display: block; margin-top: .5rem; }
 }
 
 .product-variants {
