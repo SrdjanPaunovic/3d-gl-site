@@ -1,3 +1,4 @@
+import { visit } from '@/marketing'
 import { createRouter, createWebHistory, type RouteRecordRaw, type RouteLocationNormalized, type NavigationGuardNext } from 'vue-router'
 
 const routes: RouteRecordRaw[] = [
@@ -97,6 +98,10 @@ router.beforeEach(async (to: RouteLocationNormalized, _from: RouteLocationNormal
     }
   }
   next()
+})
+
+router.afterEach((to, _from, failure) => {
+  if (!failure) visit(to.path)
 })
 
 export default router

@@ -1,3 +1,4 @@
+import { added } from '@/marketing'
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { signQuote } from '@/utils/signQuote'
@@ -143,6 +144,7 @@ export const useCartStore = defineStore('cart', () => {
     }
 
     save()
+    added(product.id, finalPrice, quantity)
   }
 
   function saveSign(item: CartItem) {
@@ -151,6 +153,7 @@ export const useCartStore = defineStore('cart', () => {
     if (index < 0) items.value.push(item)
     else items.value[index] = item
     save()
+    if (index < 0) added(item.productId, item.price, item.quantity)
   }
 
   // Update item quantity
