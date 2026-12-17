@@ -1,10 +1,11 @@
+import { seoBuild } from './seoBuild'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { fileURLToPath, URL } from 'node:url'
 
 export default defineConfig({
   build: { rollupOptions: { input: ['index.html', 'sign/editor.html'] } },
-  plugins: [vue(), {
+  plugins: [vue(), seoBuild(), {
     name: 'sign-quote-dev',
     configureServer(server) {
       server.middlewares.use('/api/sign/quote', async (req, res) => {

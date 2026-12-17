@@ -26,6 +26,7 @@ jobs:
       - name: Build config files
         run: npm run build
         env:
+          VITE_META_PIXEL_ID: ${{ github.event_name == 'push' && vars.META_PIXEL_ID || '' }}
           VITE_FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.FIREBASE_AUTH_DOMAIN }}
           VITE_FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
@@ -38,6 +39,9 @@ jobs:
           VITE_EMAILJS_ADMIN_TEMPLATE_ID: ${{ secrets.EMAILJS_ADMIN_TEMPLATE_ID }}
           VITE_EMAILJS_PUBLIC_KEY: ${{ secrets.EMAILJS_PUBLIC_KEY }}
           VITE_ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+
+      - name: Test storefront metadata and marketing consent
+        run: node --test tests/storefront.test.mjs
 
       # Deploy preview channel for PRs
       - name: Deploy to Firebase Preview Channel

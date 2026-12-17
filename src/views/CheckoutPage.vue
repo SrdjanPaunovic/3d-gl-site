@@ -254,6 +254,7 @@
 </template>
 
 <script setup lang="ts">
+import { track } from '@/marketing'
 import FinishPreview from '@/components/shop/FinishPreview.vue'
 import SignPriceNotice from '@/components/shop/SignPriceNotice.vue'
 import { ref, computed, reactive, onMounted } from 'vue'
@@ -335,6 +336,9 @@ function dismissSavedData() {
 }
 
 onMounted(() => {
+  if (!isEmpty.value) {
+    track('InitiateCheckout', { currency: 'RSD', value: summary.value.total, num_items: cartStore.count })
+  }
   const saved = getSavedData()
   if (saved && saved.name) {
     savedCustomerData.value = saved
@@ -351,7 +355,9 @@ async function submitOrder() {
     // Save customer data if checkbox is checked
     saveCustomerData()
     
-    const result = await ordersStore.createOrder(customer, cartStore.items, summary.value.total, summary.value.shipping)
+    const { total, shipping } = summary.value
+    const result = await ordersStore.createOrder(customer, cartStore.items, total, shipping)
+    track('Purchase', { currency: 'RSD', value: total, num_items: cartStore.count })
     orderNumber.value = result.orderNumber
     orderSuccess.value = true
     window.scrollTo({ top: 0 })

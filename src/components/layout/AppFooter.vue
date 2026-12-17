@@ -6,6 +6,7 @@
       <div class="links">
         <RouterLink to="/shop">{{ t('nav.shop') }}</RouterLink>
         <RouterLink to="/cart">{{ t('nav.cart') }}</RouterLink>
+        <MarketingConsent />
         <a href="https://instagram.com/3d_gadgets_lab_ns" target="_blank" rel="noopener noreferrer" aria-label="Instagram">Instagram</a>
         <a href="https://facebook.com/3dgadgetslab" target="_blank" rel="noopener noreferrer" aria-label="Facebook">Facebook</a>
       </div>
@@ -13,6 +14,7 @@
   </footer>
 </template>
 <script setup lang="ts">
+import MarketingConsent from './MarketingConsent.vue'
 import { useI18n } from '@/i18n'
 const { t } = useI18n()
 </script>
