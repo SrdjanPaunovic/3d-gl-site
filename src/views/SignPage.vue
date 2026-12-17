@@ -4,7 +4,8 @@
       <RouterLink class="eyebrow" to="/shop">{{ t('shop.title') }}</RouterLink>
       <h1>{{ sr ? 'Napravi' : 'Design a' }} <span>{{ sr ? '3D ime' : '3D name sign' }}</span></h1>
     </div>
-    <iframe ref="frame" :data-design="JSON.stringify(existing?.design)" :title="sr ? 'Podešavanje natpisa' : 'Sign editor'"
+    <iframe ref="frame" :data-color="color?.hex" :data-name="signName"
+      :data-design="JSON.stringify(existing?.design)" :title="sr ? 'Podešavanje natpisa' : 'Sign editor'"
       src="/sign/editor.html" />
     <div class="actions">
       <span role="status" :class="{ price, error }">{{ error || (price ? formatPrice(price) : sr ? 'Priprema…' : 'Preparing…') }}</span>
@@ -24,12 +25,15 @@ import { ShoppingBag } from '@lucide/vue'
 import { useCartStore } from '@/stores/cart'
 import { useI18n } from '@/i18n'
 import { formatPrice } from '@/utils/format'
+import { signColors } from '@/utils/signProduct'
 import { signQuote } from '@/utils/signQuote'
 import type { SignDesign } from '@/types'
 
 const cart = useCartStore()
 const router = useRouter()
-const edit = useRoute().query.edit
+const { edit, color: slug } = useRoute().query
+const signName = typeof history.state?.signName === 'string' ? history.state.signName.slice(0, 24) : ''
+const color = signColors.find(option => option.slug === slug)
 const existing = cart.items.find(i => i.itemKey === edit && i.design)
 const { language, t } = useI18n()
 const sr = computed(() => language.value === 'sr')

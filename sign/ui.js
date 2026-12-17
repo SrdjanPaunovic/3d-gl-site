@@ -911,10 +911,13 @@ if (window.frameElement) {
   languageObserver.observe(parent.document.documentElement, { attributes: true, attributeFilter: ['lang'] })
   window.addEventListener('pagehide', () => languageObserver.disconnect(), { once: true })
 }
-const saved = parent !== window && window.frameElement?.dataset.design
-if (saved) {
-  restore(JSON.parse(saved))
+const preset = window.frameElement?.dataset
+if (preset?.design) {
+  restore(JSON.parse(preset.design))
   vt('panel').scrollTop = 0
+} else if (preset) {
+  if (preset.name) vt('name').value = preset.name
+  if (preset.color) palette.restore({ ...palette.values, cShell: preset.color, cStand: preset.color })
 }
 vt('export').parentElement.hidden =
   window.frameElement?.dataset.print !== 'true'
