@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D name sign</title>
+<link rel="stylesheet" href="./editor.scss">
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="view" aria-label="3D preview of the sign. Drag to rotate, pinch or scroll to zoom."></canvas>
+    <div class="bar top">
+      <div class="seg" role="group" aria-label="View">
+        <button type="button" data-view="assembled" aria-pressed="true">Assembled</button>
+        <button type="button" data-view="plate" aria-pressed="false">Print layout</button>
+      </div>
+      <button type="button" class="ghost" id="reset">Reset view</button>
+    </div>
+    <div class="bar bottom"><span id="dims"></span></div>
+  </div>
+  <form id="panel" onsubmit="return false">
+
+    <section>
+
+      <div class="two">
+        <div class="row"><label for="name">Name</label><input type="text" id="name" value="Mila" maxlength="24" autocomplete="off"></div>
+        <div class="row"><label for="initial">Initial</label><input type="text" id="initial" maxlength="1" placeholder="M" autocomplete="off"></div>
+      </div>
+      <label class="check" for="stand"><input type="checkbox" id="stand"> Display stand</label>
+      <p class="note" id="standHint">A separate base for standing the sign upright.</p>
+      <p class="note" id="status"></p>
+    </section>
+    <section>
+      <h2>Colors</h2>
+      <div class="finishes" id="finishes">
+        <button type="button" data-part="shell" aria-pressed="true">Letter</button>
+        <button type="button" data-part="stand" hidden>Base</button>
+        <button type="button" data-part="lattice" data-lat>Grid</button>
+        <button type="button" data-part="plate">Outline</button>
+        <button type="button" data-part="text">Text</button>
+      </div>
+      <div id="palette">
+        <label class="custom-color">
+          <input type="color" id="custom" aria-label="Custom color">
+        </label>
+      </div>
+    </section>
+    <section>
+      <h2>Decorations</h2>
+      <div class="adders" role="group" aria-label="Add a widget">
+        <button type="button" class="ghost" data-add="weight">+ Weight</button>
+        <button type="button" class="ghost" data-add="feet">+ Footprints</button>
+        <button type="button" class="ghost" data-add="height">+ Height</button>
+        <button type="button" class="ghost" data-add="date">+ Birth date</button>
+        <button type="button" class="ghost" data-add="time">+ Time</button>
+        <button type="button" class="ghost" data-add="text">+ Text</button>
+        <button type="button" class="ghost" data-add="balloon">+ Balloon</button>
+        <button type="button" class="ghost" data-add="cloud">+ Cloud</button>
+        <button type="button" class="ghost" data-add="heart">+ Heart</button>
+      </div>
+      <div id="widgets"></div>
+      <p class="note" id="widgetHint">Drag pieces to position them. Turn the orange handle to rotate.</p>
+    </section>
+    <details>
+      <summary>Letter, fonts and layout</summary>
+    <section>
+      <h2>Letter</h2>
+      <div class="row"><label for="letterType">Type</label><select id="letterType"><option value="lattice">Lattice: shell with a lattice insert</option><option value="solid">Solid: one block, pieces pressed in</option></select></div>
+      <div class="row"><label for="letterFont">Font</label><select id="letterFont"></select></div>
+      <div class="row"><label for="letterHeight">Height <output id="letterHeightOut"></output></label><input type="range" id="letterHeight" min="60" max="220" step="5" value="120"></div>
+      <div class="row"><label for="depth">Depth <output id="depthOut"></output></label><input type="range" id="depth" min="8" max="40" step="1" value="18"></div>
+      <label class="check" for="backPlate" data-lat><input type="checkbox" id="backPlate" checked> Closed back</label>
+    </section>
+    <section>
+      <h2>Name</h2>
+      <div class="row"><label for="nameFont">Font</label><select id="nameFont"></select></div>
+      <div class="row"><label for="nameSize">Size <output id="nameSizeOut"></output></label><input type="range" id="nameSize" min="15" max="90" step="1" value="46"></div>
+      <div class="row"><label for="outline">Outline width <output id="outlineOut"></output></label><input type="range" id="outline" min="0.8" max="4" step="0.2" value="2"></div>
+    </section>
+    <section>
+      <h2>Position <span id="selName"></span></h2>
+      <div class="place">
+        <div class="pad" role="group" aria-label="Nudge the selected item by 1 mm">
+          <button type="button" data-nudge="0,1" style="grid-area:u" aria-label="Up">↑</button>
+          <button type="button" data-nudge="-1,0" style="grid-area:l" aria-label="Left">←</button>
+          <button type="button" data-nudge="0,0" style="grid-area:c" aria-label="Centre the selected item" title="Centre">◎</button>
+          <button type="button" data-nudge="1,0" style="grid-area:r" aria-label="Right">→</button>
+          <button type="button" data-nudge="0,-1" style="grid-area:d" aria-label="Down">↓</button>
+        </div>
+        <div class="placeinfo">
+          <p class="note"><strong>Drag the name or a widget</strong> on the preview to move it. Drag the <span class="dot"></span> orange knob to turn it. Arrows nudge by 1 mm.</p>
+          <output id="posOut"></output>
+        </div>
+      </div>
+      <div class="row"><label for="rot">Rotation <output id="rotOut"></output></label>
+        <div class="withbtn"><input type="range" id="rot" min="-180" max="180" step="1" value="0"><button type="button" class="ghost" id="rotZero">0°</button></div></div>
+      <div class="row"><label for="thick">Piece thickness, per layer <output id="thickOut"></output></label><input type="range" id="thick" min="0.6" max="3" step="0.2" value="1.2"></div>
+      <div class="row"><label for="inset">Press into the letter <output id="insetOut"></output></label><input type="range" id="inset" min="0" max="2.4" step="0.2" value="0"></div>
+      <p class="note" id="insetNote"></p>
+    </section>
+    <section data-lat>
+      <h2>Lattice</h2>
+      <div class="row"><label for="latticePos">Position in the letter</label><select id="latticePos"><option value="front">Front, flush with the face</option><option value="middle">Middle of the depth</option></select></div>
+      <div class="row"><label for="pattern">Pattern</label><select id="pattern"><option value="diamond">Diamonds</option><option value="heart">Hearts</option><option value="star">Stars</option><option value="hex">Honeycomb</option><option value="circle">Circles</option></select></div>
+      <div class="row"><label for="cell">Opening size <output id="cellOut"></output></label><input type="range" id="cell" min="4" max="16" step="0.5" value="8"></div>
+      <div class="row"><label for="bar">Bar width <output id="barOut"></output></label><input type="range" id="bar" min="0.8" max="3" step="0.1" value="1.6"></div>
+    </section>
+    </details>
+    <section>
+      <button type="button" id="export">Prepare for printing</button>
+      <p class="note">Preview the plate, pick a layout, then download a 3MF plus an STL per part.</p>
+    </section>
+  </form>
+</div>
+<div id="prep" role="dialog" aria-modal="true" aria-labelledby="prepTitle" hidden>
+  <header><h1 id="prepTitle">Print prepare</h1><button type="button" class="ghost" id="prepClose" aria-label="Close">✕</button></header>
+  <div class="seg wide" role="group" aria-label="Layout">
+    <button type="button" data-mode="split" aria-pressed="true">Split</button>
+    <button type="button" data-mode="grouped" aria-pressed="false">Grouped</button>
+    <button type="button" data-mode="flat" aria-pressed="false">Flat</button>
+  </div>
+  <p class="note" id="prepDesc"></p>
+  <div id="prepStage"><canvas id="prepView" aria-label="Plate preview. Drag to rotate."></canvas><span id="prepFit"></span></div>
+  <footer>
+    <p class="note" id="prepStatus"></p>
+    <button type="button" id="download">Download print files (.zip)</button>
+  </footer>
+</div>
+<script type="module" src="./ui.js"></script></body></html>

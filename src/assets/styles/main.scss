@@ -1,19 +1,5 @@
 /* 3D Gadgets Lab - Vue 3 Main Styles */
-:root {
-  --bg-color: #080e1c;
-  --card-bg: #101a2d;
-  --card-bg-hover: #182640;
-  --primary-color: #43c8f6;
-  --accent-color: #fa70aa;
-  --brand-gradient: linear-gradient(110deg, #36d9f5, #5399fa 34%, #a67bea 64%, #ff6598 96%);
-  --success-color: #4ade80;
-  --warning-color: #fbbf24;
-  --error-color: #f87171;
-  --text-color: #fafafa;
-  --muted-color: #afbacd;
-  --border-color: rgba(255, 255, 255, 0.1);
-  --transition-speed: 0.3s;
-}
+@use './theme';
 
 * {
   box-sizing: border-box;

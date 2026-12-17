@@ -13,6 +13,11 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/ShopPage.vue')
   },
   {
+    path: '/sign',
+    name: 'sign',
+    component: () => import('@/views/SignPage.vue')
+  },
+  {
     path: '/cart',
     name: 'cart',
     component: () => import('@/views/CartPage.vue')

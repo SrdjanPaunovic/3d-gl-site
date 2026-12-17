@@ -76,20 +76,36 @@ export const useOrdersStore = defineStore('orders', () => {
 
     const subtotal = items.reduce((sum, item) => sum + (item.price * item.quantity), 0)
     
-    const docRef = await addDoc(ordersCollection, {
-      orderNumber,
-      customer,
-      items: orderItems,
-      subtotal,
-      shipping,
-      total,
-      status: 'pending',
-      createdAt: serverTimestamp()
-    })
+    let id: string
+    let confirmedNumber = orderNumber
+    if (items.some(item => item.productId === 'sign-v1' || item.design)) {
+      const response = await fetch('/api/sign/order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ customer, total, items: items.map(({ productId, price, quantity, variants, design }) =>
+          ({ productId, price, quantity, variants, design })) })
+      })
+      if (!response.ok) throw new Error('Order not confirmed')
+      const result = await response.json()
+      id = result.id
+      confirmedNumber = result.orderNumber
+    } else {
+      const docRef = await addDoc(ordersCollection, {
+        orderNumber,
+        customer,
+        items: orderItems,
+        subtotal,
+        shipping,
+        total,
+        status: 'pending',
+        createdAt: serverTimestamp()
+      })
+      id = docRef.id
+    }
 
     // Send email notifications (don't await - fire and forget)
     const emailData = {
-      orderNumber,
+      orderNumber: confirmedNumber,
       customerName: customer.name,
       customerEmail: customer.email,
       customerPhone: customer.phone,
@@ -112,7 +128,7 @@ export const useOrdersStore = defineStore('orders', () => {
     sendCustomerEmail(emailData).catch(err => console.error('Failed to send customer email:', err))
     sendAdminEmail(emailData).catch(err => console.error('Failed to send admin email:', err))
     
-    return { id: docRef.id, orderNumber }
+    return { id, orderNumber: confirmedNumber }
   }
 
   async function updateOrderStatus(id: string, status: Order['status']): Promise<void> {

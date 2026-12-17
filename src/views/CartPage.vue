@@ -34,6 +34,7 @@
               <FinishPreview :src="cartPreview(item)" :alt="item.name" :variants="item.variants" class="cart-item-image" />
               <div class="cart-item-details">
                 <div class="cart-item-name">{{ item.name }}</div>
+                <RouterLink v-if="item.design" :to="{ path: '/sign', query: { edit: item.itemKey } }">{{ language === 'sr' ? 'Izmeni' : 'Edit' }}</RouterLink>
                 <div v-if="item.variants && Object.keys(item.variants).length" class="cart-item-variants">
                   {{ formatVariants(item.variants) }}
                 </div>
@@ -92,8 +93,9 @@
             <span>{{ t('cart.total') }}</span>
             <span>{{ formatPrice(summary.total) }}</span>
           </div>
+          <SignPriceNotice />
           <div class="cart-actions">
-            <RouterLink to="/checkout" class="btn btn-primary btn-lg">
+            <RouterLink v-if="!cartStore.quoting && !cartStore.quoteFailed" to="/checkout" class="btn btn-primary btn-lg">
               {{ t('cart.checkout') }}
               <i class="fas fa-arrow-right"></i>
             </RouterLink>
@@ -110,6 +112,7 @@
 
 <script setup lang="ts">
 import FinishPreview from '@/components/shop/FinishPreview.vue'
+import SignPriceNotice from '@/components/shop/SignPriceNotice.vue'
 import { computed } from 'vue'
 import { cartPreview } from '@/utils/studio'
 import { useCartStore } from '@/stores/cart'
@@ -117,7 +120,7 @@ import { useI18n } from '@/i18n'
 import { formatPrice } from '@/utils/format'
 
 const cartStore = useCartStore()
-const { t } = useI18n()
+const { t, language } = useI18n()
 
 const items = computed(() => cartStore.items)
 const summary = computed(() => cartStore.summary)
