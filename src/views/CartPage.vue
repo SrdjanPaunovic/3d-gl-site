@@ -31,10 +31,11 @@
               :key="item.itemKey" 
               class="cart-item"
             >
-              <FinishPreview :src="cartPreview(item)" :alt="item.name" :variants="item.variants" class="cart-item-image" />
+              <OrderItemPreview :item="item" class="cart-item-image" />
               <div class="cart-item-details">
                 <div class="cart-item-name">{{ item.name }}</div>
-                <RouterLink v-if="item.design" :to="{ path: '/sign', query: { edit: item.itemKey } }">{{ language === 'sr' ? 'Izmeni' : 'Edit' }}</RouterLink>
+                <GiftMessage :design="item.giftDesign" />
+                <RouterLink v-if="item.design || item.giftDesign" :to="{ path: item.giftDesign ? '/gift-card' : '/sign', query: { edit: item.itemKey } }">{{ language === 'sr' ? 'Izmeni' : 'Edit' }}</RouterLink>
                 <div v-if="item.variants && Object.keys(item.variants).length" class="cart-item-variants">
                   {{ formatVariants(item.variants) }}
                 </div>
@@ -111,10 +112,10 @@
 </template>
 
 <script setup lang="ts">
-import FinishPreview from '@/components/shop/FinishPreview.vue'
+import OrderItemPreview from '@/components/shop/OrderItemPreview.vue'
+import GiftMessage from '@/components/shop/GiftMessage.vue'
 import SignPriceNotice from '@/components/shop/SignPriceNotice.vue'
 import { computed } from 'vue'
-import { cartPreview } from '@/utils/studio'
 import { useCartStore } from '@/stores/cart'
 import { useI18n } from '@/i18n'
 import { formatPrice } from '@/utils/format'

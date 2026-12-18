@@ -11,10 +11,10 @@ test('public landing pages and private routes serve the correct initial HTML', a
     return response.text()
   }
   const sitemap = await read('sitemap.xml')
-  assert.equal(sitemap.match(/<loc>/g).length, 3)
+  assert.equal(sitemap.match(/<loc>/g).length, 4)
   assert.match(await read('robots.txt'), /Sitemap: https:\/\/3dgadgetslab.com\/sitemap.xml/)
   const titles = new Set()
-  for (const slug of ['', 'shop', 'sign']) {
+  for (const slug of ['', 'shop', 'sign', 'gift-card']) {
     const url = 'https://3dgadgetslab.com/' + slug
     const html = await read(slug + '?utm_source=instagram&fbclid=test')
     assert.ok(sitemap.includes('<loc>' + url + '</loc>'))
@@ -25,7 +25,7 @@ test('public landing pages and private routes serve the correct initial HTML', a
     assert.equal(schema.url, url)
     titles.add(schema.name)
   }
-  assert.equal(titles.size, 3)
+  assert.equal(titles.size, 4)
   for (const slug of ['cart', 'checkout', 'admin/login', 'order?id=test', 'sign/editor.html']) {
     assert.match(await read(slug), /noindex/)
   }
@@ -63,4 +63,27 @@ test('Meta opt-in, navigation, cart values and revocation', async t => {
   assert.equal(events[2][2].value, 2400)
   assert.equal(events[4][2].value, 2850)
   assert.deepEqual(window.fbq.queue.at(-1), ['consent', 'revoke'])
+})
+
+test('all gift templates and their decorations match the checkout schema', async t => {
+  const server = await createServer({
+    configFile: false, envFile: false, server: { middlewareMode: true, hmr: false, watch: null }
+  })
+  t.after(() => server.close())
+  const { template, occasions, giftKinds, addDecoration, validateGiftDesign } =
+    await server.ssrLoadModule('/src/utils/giftDesign.ts')
+  for (const sr of [true, false]) {
+    for (const index of occasions.keys()) {
+      const initial = template(index, sr)
+      const count = initial.decorations.length
+      assert.ok(validateGiftDesign(initial))
+      let design = initial
+      for (const kind of [...giftKinds, 'star', 'flower']) {
+        design = addDecoration(design, kind)
+        assert.ok(validateGiftDesign(design))
+      }
+      assert.equal(initial.decorations.length, count)
+      assert.equal(design.decorations.length, 8)
+    }
+  }
 })

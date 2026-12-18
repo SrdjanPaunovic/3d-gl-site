@@ -119,6 +119,11 @@
           <span>{{ language === 'sr' ? 'Prilagodi' : 'Customize' }}</span>
         </button>
       </form>
+      <button v-else-if="product.id === giftProductId" class="btn btn-primary btn-add-to-cart"
+        @click="router.push({ path: '/gift-card', state: { giftOptions: JSON.stringify(selectedVariants) } })">
+        <Palette :size="18" aria-hidden="true"/>
+        {{ language === 'sr' ? 'Prilagodi čestitku' : 'Customize card' }}
+      </button>
       <button v-else class="btn btn-primary btn-add-to-cart" @click="handleAddToCart">
         <ShoppingBag :size="18"/>
         <span>{{ t('shop.addToCart') }}</span>
@@ -131,6 +136,7 @@
 import FinishPreview from './FinishPreview.vue'
 import { useRouter } from 'vue-router'
 import { signColors } from '@/utils/signProduct'
+import { giftProductId } from '@/utils/giftDesign'
 import { Palette, ZoomIn, X, ChevronLeft, ChevronRight, ShoppingBag } from '@lucide/vue'
 import { ref, computed, onBeforeUnmount, nextTick } from 'vue'
 import type { Product, VariantValue, SelectedVariants, ProductImage, Variant } from '@/types'

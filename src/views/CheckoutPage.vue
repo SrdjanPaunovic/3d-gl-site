@@ -191,11 +191,12 @@
           <div class="order-items">
             <div v-for="item in items" :key="item.itemKey" class="order-item">
               <div class="order-item-image">
-                <FinishPreview :src="cartPreview(item)" :alt="item.name" :variants="item.variants" />
+                <OrderItemPreview :item="item" />
                 <span class="order-item-qty">{{ item.quantity }}</span>
               </div>
               <div class="order-item-info">
                 <span class="order-item-name">{{ item.name }}</span>
+                <GiftMessage :design="item.giftDesign" />
                 <span v-if="formatVariants(item.variants)" class="order-item-variants">
                   {{ formatVariants(item.variants) }}
                 </span>
@@ -255,10 +256,10 @@
 
 <script setup lang="ts">
 import { track } from '@/marketing'
-import FinishPreview from '@/components/shop/FinishPreview.vue'
+import OrderItemPreview from '@/components/shop/OrderItemPreview.vue'
+import GiftMessage from '@/components/shop/GiftMessage.vue'
 import SignPriceNotice from '@/components/shop/SignPriceNotice.vue'
 import { ref, computed, reactive, onMounted } from 'vue'
-import { cartPreview } from '@/utils/studio'
 import { useCartStore } from '@/stores/cart'
 import { useOrdersStore } from '@/stores/orders'
 import { useI18n } from '@/i18n'
@@ -718,7 +719,7 @@ input[type="checkbox"]:checked + .checkbox-custom {
   background: rgba(0, 0, 0, 0.2);
   flex-shrink: 0;
   
-  img {
+  img, .gift-thumbnail {
     width: 100%;
     height: 100%;
     object-fit: cover;
