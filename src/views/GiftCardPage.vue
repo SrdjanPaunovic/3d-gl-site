@@ -9,7 +9,7 @@ import { useProductsStore } from '@/stores/products'
 import { useCartStore } from '@/stores/cart'
 import { formatPrice } from '@/utils/format'
 import { giftLayout, textOverlap } from '@/utils/giftLayout'
-import { giftProductId, occasions, template, validateGiftDesign, type GiftDesign } from '@/utils/giftDesign'
+import { giftDisplayColor, giftProductId, occasions, template, validateGiftDesign, type GiftDesign } from '@/utils/giftDesign'
 import type { Product, SelectedVariants, VariantValue } from '@/types'
 
 const { language, t } = useI18n()
@@ -168,7 +168,7 @@ function save() {
           </span>
           <button v-for="v in values" :key="v.value" :title="v.value"
             :aria-pressed="current.variants[name]?.value === v.value"
-            :style="{ backgroundColor: v.colorHex }" @click="choose(name, v)">
+            :style="{ backgroundColor: v.colorHex && giftDisplayColor(v.colorHex) }" @click="choose(name, v)">
             <template v-if="!v.colorHex">{{ v.value }}</template>
             <Check v-else-if="current.variants[name]?.value === v.value" :size="16"/>
           </button>

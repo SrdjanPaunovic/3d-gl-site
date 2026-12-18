@@ -65,6 +65,23 @@ test('Meta opt-in, navigation, cart values and revocation', async t => {
   assert.deepEqual(window.fbq.queue.at(-1), ['consent', 'revoke'])
 })
 
+test('gift display colors preserve the stored catalog values for checkout', async t => {
+  const server = await createServer({
+    configFile: false, envFile: false, server: { middlewareMode: true, hmr: false, watch: null }
+  })
+  t.after(() => server.close())
+  const { giftDisplayColor, template, validateGiftDesign } = await server.ssrLoadModule('/src/utils/giftDesign.ts')
+  const design = template(0, true)
+  assert.equal(giftDisplayColor(design.background), '#402a22')
+  assert.equal(giftDisplayColor(design.ink), '#e7d6b7')
+  for (const hex of ['#000000', '#603d0b', '#ffffff', '#2375b3']) {
+    assert.equal(giftDisplayColor(hex), hex)
+  }
+  assert.ok(validateGiftDesign(design, {
+    'Boja kartice': { colorHex: '#0e0a09' }, 'Boja teksta': { colorHex: '#dd955a' }
+  }))
+})
+
 test('all gift templates and their decorations match the checkout schema', async t => {
   const server = await createServer({
     configFile: false, envFile: false, server: { middlewareMode: true, hmr: false, watch: null }

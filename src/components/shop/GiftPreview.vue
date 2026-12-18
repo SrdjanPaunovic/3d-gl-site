@@ -3,9 +3,9 @@
     :aria-label="design.text" class="gift-preview">
     <defs>
       <linearGradient :id="uid + 'surface'" x2=".25" y2="1">
-        <stop stop-color="white" stop-opacity=".15"/>
+        <stop stop-color="white" stop-opacity=".06"/>
         <stop offset=".55" stop-color="white" stop-opacity="0"/>
-        <stop offset="1" stop-opacity=".12"/>
+        <stop offset="1" stop-opacity=".06"/>
       </linearGradient>
       <linearGradient :id="uid + 'paper'" x2="0" y2="1">
         <stop stop-color="#898875"/>
@@ -55,7 +55,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, useId, watch, watchEffect } from 'vue'
-import type { GiftDesign } from '@/utils/giftDesign'
+import { giftDisplayColor, type GiftDesign } from '@/utils/giftDesign'
 import { giftFontCss } from '@/utils/giftFonts'
 import { giftLayout, textOverlap } from '@/utils/giftLayout'
 import GiftMotif from './GiftMotif.vue'
@@ -72,12 +72,8 @@ const svg = ref<SVGSVGElement>()
 const uid = useId()
 const paint = (name: string) => `url(#${uid}${name})`
 const card = 'M28 0H456Q484 0 484 28V316Q484 344 456 344H28Q0 344 0 316V28Q0 0 28 0Z M64 208H420Q442 208 442 230V290Q442 312 420 312H64A21 21 0 0 1 64 270H418A9 9 0 0 0 418 252H64A22 22 0 0 1 64 208Z'
-// The catalog swatches are much darker than the lit filament in the product photo.
-const material = computed(() => props.design.background.toLowerCase() === '#0e0a09' ? '#422921' : props.design.background)
-const ink = computed(() => {
-  if (props.design.ink.toLowerCase() !== '#dd955a') return props.design.ink
-  return ['#f1efef', '#ffffff'].includes(material.value.toLowerCase()) ? '#dd955a' : '#f6dfb7'
-})
+const material = computed(() => giftDisplayColor(props.design.background))
+const ink = computed(() => giftDisplayColor(props.design.ink))
 const fontReady = ref(false)
 watch([() => props.design.font, () => props.design.text], async ([font, text], _, cleanup) => {
   let current = true
