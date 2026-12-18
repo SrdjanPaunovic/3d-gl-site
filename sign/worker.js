@@ -1,8 +1,10 @@
 import { build, DesignError } from '../functions/model.js'
+import { loadDesignFonts } from './fontFiles.js'
 
 const cache = new Map()
-self.onmessage = ({ data }) => {
+self.onmessage = async ({ data }) => {
   try {
+    await loadDesignFonts(data)
     const ids = new Set(['base', 'name', ...data.widgets.map((w) => w.id)])
     for (const id of cache.keys()) if (!ids.has(id)) cache.delete(id)
     const model = build(data, cache)

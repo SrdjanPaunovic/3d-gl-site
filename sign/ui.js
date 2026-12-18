@@ -1,11 +1,11 @@
+import { setupPicker, refreshPickers } from './fontPicker.js'
+import { loadDesignFonts } from './fontFiles.js'
 // Adapted from the supplied Lattice Initial Sign Maker.
 import { upright } from '../functions/stand.js'
 import '@fontsource-variable/space-grotesk'
 import { createPalette } from './palette.js'
 import { localize, translate } from './language.js'
 import {
-  La,
-  Da,
   wa,
   fo,
   zn,
@@ -35,6 +35,7 @@ import {
   P0,
 } from '../functions/vendor.js'
 import {
+  letters, scripts,
   validate,
   finishes,
   partColor,
@@ -44,20 +45,10 @@ import {
 } from '../functions/model.js'
 var vt = (n) => document.getElementById(n),
   Hn = 1.2,
-  Rs = 1.2,
-  Nf = (n, e) =>
-    e.forEach((t, s) => {
-      let l = document.createElement('option')
-      ;((l.value = s),
-        (l.textContent =
-          t.label +
-          (t.cyr
-            ? ' \xB7 \u045B\u0438\u0440\u0438\u043B\u0438\u0446\u0430'
-            : '')),
-        n.appendChild(l))
-    })
-Nf(vt('letterFont'), La)
-Nf(vt('nameFont'), Da)
+  Rs = 1.2
+setupPicker(vt('letterFont'), letters, 'Initial font', () =>
+  vt('initial').value || vt('name').value.trim()[0]?.toUpperCase() || 'M')
+setupPicker(vt('nameFont'), scripts, 'Name font', () => vt('name').value.trim() || 'Mila')
 var uC = [
     'letterHeight',
     'depth',
@@ -137,7 +128,7 @@ function mC(n) {
     vt('widgets').appendChild(h))
   localize(h)
   let d = (g) => h.querySelector('#' + e + g)
-  ;(Nf(d('f'), F0),
+  ;(setupPicker(d('f'), F0, 'Widget font', () => d('t').value.trim() || '123'),
     (d('t').value = l.text),
     (d('s').value = l.size),
     (d('so').textContent = l.size + ' mm'),
@@ -429,6 +420,7 @@ function X0() {
   document
     .querySelectorAll('[data-add]')
     .forEach((b) => (b.disabled = As.length >= 9))
+  refreshPickers()
   pending = readDesign()
   dispatch()
 }
@@ -655,7 +647,7 @@ function os() {
 }
 document
   .querySelectorAll(
-    '#inset, #thick, #panel section > .row input, #panel section > .row select, #panel .two input, #panel .check input, #rot',
+    '#inset, #thick, .font-fields select, #panel section > .row input, #panel section > .row select, #panel .two input, #panel .check input, #rot',
   )
   .forEach((n) =>
     n.addEventListener('input', (e) => {
@@ -671,7 +663,7 @@ document
     }),
   )
 ;['name', 'nameFont', 'nameSize', 'outline'].forEach((n) =>
-  vt(n).addEventListener('focus', () => {
+  vt(n === 'nameFont' ? 'nameFont-button' : n).addEventListener('focus', () => {
     an !== 'name' && ((an = 'name'), lr())
   }),
 )
@@ -911,22 +903,27 @@ if (window.frameElement) {
   languageObserver.observe(parent.document.documentElement, { attributes: true, attributeFilter: ['lang'] })
   window.addEventListener('pagehide', () => languageObserver.disconnect(), { once: true })
 }
-const preset = window.frameElement?.dataset
-if (preset?.design) {
-  restore(JSON.parse(preset.design))
-  vt('panel').scrollTop = 0
-} else if (preset) {
-  if (preset.name) vt('name').value = preset.name
-  if (preset.color) palette.restore({ ...palette.values, cShell: preset.color, cStand: preset.color })
+async function start() {
+  const preset = window.frameElement?.dataset
+  if (preset?.design) {
+    const design = JSON.parse(preset.design)
+    await loadDesignFonts(design)
+    restore(design)
+    vt('panel').scrollTop = 0
+  } else if (preset) {
+    if (preset.name) vt('name').value = preset.name
+    if (preset.color) palette.restore({ ...palette.values, cShell: preset.color, cStand: preset.color })
+  }
+  vt('export').parentElement.hidden =
+    window.frameElement?.dataset.print !== 'true'
+  if (!vt('export').parentElement.hidden) {
+    vt('export').disabled = true
+    vt('panel').prepend(vt('export').parentElement)
+    vt('panel').scrollTop = 0
+  }
+  Bf()
+  clearTimeout(timer)
+  X0()
+  render()
 }
-vt('export').parentElement.hidden =
-  window.frameElement?.dataset.print !== 'true'
-if (!vt('export').parentElement.hidden) {
-  vt('export').disabled = true
-  vt('panel').prepend(vt('export').parentElement)
-  vt('panel').scrollTop = 0
-}
-Bf()
-clearTimeout(timer)
-X0()
-render()
+start().catch(() => report(translate('Preview unavailable. Reload the page.')))

@@ -4243,3 +4243,4 @@ three/build/three.module.js:
 */
 
 export {La,Da,S0,w0,ou,A0,Co,ht,rs,_n,zt,wa,fo,zn,Ca,xo,Mr,Qi,go,Qn,Ci,mi,Wi,zi,he,la,po,Tr,pa,Et,bn,ia,vf,Rr,R0,L0,I0,P0,ws,vn,pn};
+export { b0 as textContours, T0 as contourBounds };

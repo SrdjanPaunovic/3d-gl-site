@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { build, widgets } from './model.js'
+import { build, widgets, fonts, letters, scripts, supports } from './model.js'
 import { upright } from './stand.js'
 import { volume, quote, roundPrice } from './pricing.js'
 const sign = {
@@ -28,6 +28,27 @@ const sign = {
   position: { x: 0, y: -12, rot: 8 },
   widgets: [],
 }
+test('saved font indices stay stable and new fonts print Serbian names', () => {
+  assert.deepEqual(fonts.slice(0, 14).map(f => f.label), [
+    'Lilita One', 'Luckiest Guy', 'Titan One', 'Bungee', 'Alfa Slab One',
+    'Rubik Black', 'Russo One', 'Patua One', 'Style Script', 'Damion',
+    'Pacifico', 'Lobster', 'Dancing Script', 'Kaushan Script',
+  ])
+  assert.deepEqual(letters.slice(0, 8), fonts.slice(0, 8))
+  assert.deepEqual(scripts.slice(0, 7), [...fonts.slice(8, 14), fonts[7]])
+  const alphabet = 'ČĆĐŠŽАБВГДЂЕЖЗИЈКЛЉМНЊОПРСТЋУФХЦЧЏШ'
+  assert.equal(fonts.length, 24)
+  for (const face of fonts.slice(14)) {
+    assert.ok(supports(face, alphabet + alphabet.toLowerCase()), face.label)
+    const letterFont = letters.includes(face) ? letters.indexOf(face) : 8
+    const design = { ...sign, version: 2, stand: true, letterFont, nameFont: scripts.indexOf(face) }
+    const { parts, issue } = build(design)
+    assert.equal(issue, '', face.label)
+    for (const key of ['shell', 'nameTop']) assertClosed(parts.find(p => p.key === key).tris)
+    assert.ok(quote({ ...design, name: 'Мила' }) > 0)
+    assert.ok(quote({ ...design, name: 'Đorđe' }) > 0)
+  }
+})
 test('volume, rounding and parts', () => {
   assert.equal(roundPrice(2142), 2200)
   assert.equal(roundPrice(2200), 2200)
