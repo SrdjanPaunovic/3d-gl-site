@@ -1,4 +1,4 @@
-import { font, supports } from '../functions/model.js'
+import { font, supports, writtenFaces } from '../functions/model.js'
 import { textContours, contourBounds } from '../functions/vendor.js'
 import { loadFace } from './fontFiles.js'
 import { translate } from './language.js'
@@ -54,9 +54,23 @@ function openPicker(select, faces, title, sample) {
       select.dispatchEvent(new Event('input', { bubbles: true }))
       dialog.close()
     }
-    list.append(button)
     return button
   })
+  // Group the previews without changing the numeric values stored in orders.
+  if (faces.some(face => writtenFaces.has(face))) {
+    for (const [title, group] of [
+      ['Handwriting', [...writtenFaces]],
+      ['Other fonts', faces.filter(face => !writtenFaces.has(face))],
+    ]) {
+      const heading = document.createElement('strong')
+      heading.textContent = translate(title)
+      list.append(heading)
+      for (const face of group) {
+        const index = faces.indexOf(face)
+        if (index >= 0) list.append(choices[index])
+      }
+    }
+  } else list.append(...choices)
   dialog.showModal()
   choices[selected].scrollIntoView({ block: 'nearest' })
   faces.forEach(async (face, index) => {

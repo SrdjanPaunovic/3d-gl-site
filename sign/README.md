@@ -12,6 +12,8 @@ The shop links to /sign. The iframe loads editor.html only on demand. The suppli
 
 The original picker indices are stored in orders. Append new faces independently to each list in functions/model.js. The six new block faces are available for initials, names and widgets. Four decorative faces are limited to names and widgets. The editor uses the model's text contours for the samples and loads extra WOFF files on demand. Deploy signApi before hosting when adding fonts.
 
+Marck Script, Caveat, Great Vibes, Bad Script and Comforter are appended for names and text decorations. The picker groups handwriting visually while keeping the saved indices unchanged. The gift card editor also uses these faces, plus separate Pacifico and Lobster web fonts. Deploy signApi before publishing the expanded gift card options.
+
 The new files in functions/fonts are unmodified normal WOFF subsets (latin, latin-ext and cyrillic) from @fontsource packages version 5.3.1. Their file names identify the package and weight. Each package's SIL Open Font License and copyright notice is distributed in public/sign-licenses under its package name. Use Node 22 for the function and local tests.
 
 ## Before launch

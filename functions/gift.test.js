@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import sign from '../src/signExample.json' with { type: 'json' }
-import { giftProductId, validateGiftDesign } from './gift.js'
+import { giftFonts, giftProductId, validateGiftDesign } from './gift.js'
 import { order } from './order.js'
 import { quote } from './pricing.js'
 
@@ -22,6 +22,15 @@ const card = {
   productId: giftProductId, giftDesign: design, quantity: 2, price: 700,
   variants: { 'Boja kartice': { value: 'Dark Brown' }, 'Boja teksta': { value: 'Krem' } },
 }
+
+test('gift orders preserve handwritten fonts for Serbian messages', async () => {
+  for (const font of ['Marck Script', 'Caveat', 'Great Vibes', 'Bad Script', 'Comforter', 'Pacifico', 'Lobster']) {
+    assert.ok(giftFonts.includes(font))
+    const giftDesign = { ...design, font, text: 'Đorđe i Željka\nСрећно!' }
+    const result = await order({ customer, items: [{ ...card, giftDesign }], total: 1850 }, () => product)
+    assert.deepEqual(result.items[0].giftDesign, giftDesign)
+  }
+})
 
 test('gift orders use catalog variants and preserve the complete layout', async () => {
   const body = { customer, items: [card], total: 1850 }
