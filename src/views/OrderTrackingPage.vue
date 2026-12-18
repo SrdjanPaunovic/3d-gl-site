@@ -61,10 +61,11 @@
           <div class="order-section">
             <h3><i class="fas fa-shopping-bag"></i> Proizvodi</h3>
             <div class="order-items">
-              <div v-for="item in order.items" :key="item.productId" class="order-item">
-                <FinishPreview :src="cartPreview(item)" :alt="item.name" :variants="item.variants" class="item-image" />
+              <div v-for="(item, index) in order.items" :key="index" class="order-item">
+                <OrderItemPreview :item="item" class="item-image" />
                 <div class="item-details">
                   <span class="item-name">{{ item.name }}</span>
+                  <GiftMessage :design="item.giftDesign" />
                   <span v-if="formatVariants(item.variants)" class="item-variants">
                     {{ formatVariants(item.variants) }}
                   </span>
@@ -124,8 +125,8 @@
 </template>
 
 <script setup lang="ts">
-import FinishPreview from '@/components/shop/FinishPreview.vue'
-import { cartPreview } from '@/utils/studio'
+import OrderItemPreview from '@/components/shop/OrderItemPreview.vue'
+import GiftMessage from '@/components/shop/GiftMessage.vue'
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { collection, query, where, getDocs } from 'firebase/firestore/lite'

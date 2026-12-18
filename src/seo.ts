@@ -9,6 +9,10 @@ const pages = {
     sr: ['Prodavnica 3D štampanih poklona i dodataka', 'Pregledajte 3D štampane proizvode, uporedite cene i izaberite boju. Besplatna dostava za porudžbine od 6.000 RSD.'],
     en: ['Shop 3D printed gifts and accessories', 'Explore 3D printed products, compare prices and choose a color. Free delivery for orders of RSD 6,000 or more.']
   },
+  '/gift-card': {
+    sr: ['Personalizovana čestitka za novac', 'Napišite poruku, odaberite font, boju i ukrase za 3D štampanu čestitku sa držačem za novčanicu.'],
+    en: ['Custom money gift card', 'Design a 3D printed card with a banknote holder. Choose your message, font, color and decorations.']
+  },
   '/sign': {
     sr: ['Personalizovano 3D ime po želji', 'Unesite ime, odaberite boje, veličinu i ukrase i pogledajte cenu pre poručivanja. Kreirajte jedinstven 3D natpis sa postoljem ili bez njega.'],
     en: ['Design a custom 3D name sign', 'Enter a name, choose colors, size and decorations, and preview your price before ordering a personalized 3D sign with or without a stand.']

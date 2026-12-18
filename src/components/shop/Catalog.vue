@@ -32,6 +32,7 @@ import { computed, ref, watchPostEffect } from 'vue'
 import { useProductsStore } from '@/stores/products'
 import { useI18n } from '@/i18n'
 import { examplePrice, signProduct } from '@/utils/signProduct'
+import { giftProductId } from '@/utils/giftDesign'
 import ProductCard from './ProductCard.vue'
 
 const emit = defineEmits<{ ready: [] }>()
@@ -66,6 +67,7 @@ const products = computed(() => {
   const matches = all.filter(product => {
     const keywords = product === sign.value
       ? '3D slova 3D ime natpis personalizovano 3D letters 3D name sign custom Mila'
+      : product.id === giftProductId ? 'kartica poklon novac pare rođendan venčanje gift card money birthday wedding'
       : ''
     return normalize(product.name + ' ' + keywords).includes(query)
   })

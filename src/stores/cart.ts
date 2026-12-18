@@ -147,8 +147,8 @@ export const useCartStore = defineStore('cart', () => {
     added(product.id, finalPrice, quantity)
   }
 
-  function saveSign(item: CartItem) {
-    quoted.value.add(item.itemKey)
+  function saveCustom(item: CartItem) {
+    if (item.design) quoted.value.add(item.itemKey)
     const index = items.value.findIndex(i => i.itemKey === item.itemKey)
     if (index < 0) items.value.push(item)
     else items.value[index] = item
@@ -206,7 +206,8 @@ export const useCartStore = defineStore('cart', () => {
     priceChanged,
     refreshSignPrices,
     addItem,
-    saveSign,
+    saveSign: saveCustom,
+    saveGift: saveCustom,
     updateQuantity,
     removeItem,
     clearCart,

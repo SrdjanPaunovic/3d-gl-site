@@ -1,3 +1,5 @@
+import type { GiftDesign } from '@/utils/giftDesign'
+
 // Product Types
 export interface VariantValue {
   value: string
@@ -69,6 +71,7 @@ export interface SignDesign {
 }
 
 export interface CartItem {
+  giftDesign?: GiftDesign
   design?: SignDesign
   itemKey: string
   productId: string
@@ -93,6 +96,7 @@ export interface Customer {
 }
 
 export interface OrderItem {
+  giftDesign?: GiftDesign
   design?: SignDesign
   productId: string
   name: string

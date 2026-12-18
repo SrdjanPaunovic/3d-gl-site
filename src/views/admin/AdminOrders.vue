@@ -107,9 +107,13 @@
           <div class="order-items">
             <h3>{{ t('admin.items') }}</h3>
             <div class="order-item" v-for="(item, index) in selectedOrder.items" :key="index">
-              <FinishPreview :src="cartPreview(item)" :alt="item.name" :variants="item.variants" class="item-image" />
+              <OrderItemPreview :item="item" class="item-image" />
               <div class="item-details">
                 <h4>{{ item.name }}</h4>
+                <GiftMessage :design="item.giftDesign" />
+                <button v-if="validateGiftDesign(item.giftDesign)" type="button" @click="showGift(item.giftDesign)">
+                  {{ language === 'sr' ? 'Prikaz kartice' : 'View card' }} / SVG
+                </button>
                 <button v-if="item.design && item.productId === 'sign-v1' && selectedOrder.signPriced === true"
                   type="button" @click="printSign(item.design)">3MF / STL</button>
                 <strong v-else-if="item.design || item.productId === 'sign-v1'">Cena nije potvrđena / Unverified price</strong>
@@ -137,6 +141,16 @@
       </div>
     </div>
   </div>
+  <dialog ref="giftDialog" class="gift-dialog" @close="gift = null">
+    <button type="button" @click="giftDialog?.close()">× {{ t('admin.orders') }}</button>
+    <GiftPreview v-if="gift" ref="giftPreview" :design="gift" :sr="language === 'sr'" />
+    <button class="btn btn-primary" type="button" @click="downloadGift">
+      {{ language === 'sr' ? 'Preuzmi SVG' : 'Download SVG' }}
+    </button>
+    <p v-if="downloadError" role="alert">
+      {{ language === 'sr' ? 'Preuzimanje nije uspelo. Pokušajte ponovo.' : 'Download failed. Try again.' }}
+    </p>
+  </dialog>
   <dialog ref="printDialog" @close="printDesign = null" style="width: 96vw; margin: auto">
     <button type="button" @click="printDialog?.close()">× {{ t('admin.orders') }}</button>
     <iframe v-if="printDesign" title="3MF / STL" data-print="true" :data-design="JSON.stringify(printDesign)"
@@ -145,8 +159,10 @@
 </template>
 
 <script setup lang="ts">
-import FinishPreview from '@/components/shop/FinishPreview.vue'
-import { cartPreview } from '@/utils/studio'
+import OrderItemPreview from '@/components/shop/OrderItemPreview.vue'
+import GiftMessage from '@/components/shop/GiftMessage.vue'
+import GiftPreview from '@/components/shop/GiftPreview.vue'
+import { validateGiftDesign, type GiftDesign } from '@/utils/giftDesign'
 import { ref, computed, onMounted } from 'vue'
 import { useOrdersStore } from '@/stores/orders'
 import { useI18n } from '@/i18n'
@@ -161,7 +177,26 @@ function printSign(design: SignDesign) {
 }
 
 const ordersStore = useOrdersStore()
-const { t } = useI18n()
+const { t, language } = useI18n()
+
+const giftDialog = ref<HTMLDialogElement>()
+const gift = ref<GiftDesign | null>(null)
+const giftPreview = ref<InstanceType<typeof GiftPreview>>()
+const downloadError = ref(false)
+function showGift(design: GiftDesign) {
+  gift.value = design
+  downloadError.value = false
+  giftDialog.value?.showModal()
+}
+
+async function downloadGift() {
+  downloadError.value = false
+  try {
+    await giftPreview.value?.download()
+  } catch {
+    downloadError.value = true
+  }
+}
 
 const statusFilter = ref('')
 const searchQuery = ref('')
@@ -311,6 +346,18 @@ function viewOrder(order: Order) {
     background: rgba(239, 68, 68, 0.2);
     color: #f87171;
   }
+}
+
+.gift-dialog {
+  margin: auto;
+  width: min(92vw, 740px);
+  padding: 1.5rem;
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  background: var(--card-bg);
+  color: inherit;
+  &::backdrop { background: rgba(0, 0, 0, .75); }
+  svg { display: block; width: 100%; margin-block: 1rem; }
 }
 
 .modal-overlay {

@@ -78,12 +78,12 @@ export const useOrdersStore = defineStore('orders', () => {
     
     let id: string
     let confirmedNumber = orderNumber
-    if (items.some(item => item.productId === 'sign-v1' || item.design)) {
+    if (items.some(item => item.productId === 'sign-v1' || item.design || item.giftDesign)) {
       const response = await fetch('/api/sign/order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ customer, total, items: items.map(({ productId, price, quantity, variants, design }) =>
-          ({ productId, price, quantity, variants, design })) })
+        body: JSON.stringify({ customer, total, items: items.map(({ productId, price, quantity, variants, design, giftDesign }) =>
+          ({ productId, price, quantity, variants, design, giftDesign })) })
       })
       if (!response.ok) throw new Error('Order not confirmed')
       const result = await response.json()
@@ -112,8 +112,9 @@ export const useOrdersStore = defineStore('orders', () => {
       customerAddress: customer.address,
       customerCity: customer.city,
       customerZip: customer.zip,
-      items: orderItems.map(item => ({
-        name: item.name,
+      items: items.map(item => ({
+        // Both EmailJS templates HTML-escape the {{name}} field.
+        name: item.giftDesign ? item.name + ' · “' + item.giftDesign.text.split('\n').join(' / ') + '”' : item.name,
         quantity: item.quantity,
         price: item.price,
         image: item.image,

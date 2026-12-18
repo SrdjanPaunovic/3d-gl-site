@@ -1,4 +1,5 @@
 import { quote } from './pricing.js'
+import { validateGiftDesign, giftProductId } from './gift.js'
 
 function requireValid(condition) {
   if (!condition) throw new Error('Invalid order')
@@ -42,7 +43,7 @@ export async function order(body, load) {
   requireValid(
     Array.isArray(body.items) &&
       body.items.length <= 40 &&
-      body.items.some((i) => i.productId === 'sign-v1'),
+      body.items.some((i) => i.productId === 'sign-v1' || i.giftDesign),
   )
   const customer = {}
   for (const key of [
@@ -80,6 +81,10 @@ export async function order(body, load) {
         image: '/logo-transparent.png',
       }
     } else line = await catalogItem(item, load)
+    if (item.giftDesign !== undefined) {
+      requireValid(productId === giftProductId && validateGiftDesign(item.giftDesign, line.variants))
+      line.giftDesign = item.giftDesign
+    }
     requireValid(line.price === item.price && line.price > 0)
     subtotal += quantity * line.price
     items.push({ ...line, productId, quantity })
