@@ -86,7 +86,7 @@
                 class="variant-option color-option"
                 :aria-pressed="isSelected(variant.name, item)"
                 :class="{ selected: isSelected(variant.name, item) }"
-                :style="{ backgroundColor: getColorHex(item) }"
+                  :style="{ backgroundColor: swatchColor(item) }"
                 :title="getVariantTitle(item)"
                 @click="selectVariant(variant.name, item)"
               />
@@ -136,7 +136,7 @@
 import FinishPreview from './FinishPreview.vue'
 import { useRouter } from 'vue-router'
 import { signColors } from '@/utils/signProduct'
-import { giftProductId } from '@/utils/giftDesign'
+import { giftDisplayColor, giftProductId } from '@/utils/giftDesign'
 import { Palette, ZoomIn, X, ChevronLeft, ChevronRight, ShoppingBag } from '@lucide/vue'
 import { ref, computed, onBeforeUnmount, nextTick } from 'vue'
 import type { Product, VariantValue, SelectedVariants, ProductImage, Variant } from '@/types'
@@ -343,6 +343,11 @@ function getValue(item: VariantValue | string): string {
 
 function getColorHex(item: VariantValue | string): string {
   return typeof item === 'object' ? (item.colorHex || '') : ''
+}
+
+function swatchColor(item: VariantValue | string) {
+  const hex = getColorHex(item)
+  return props.product.id === giftProductId ? giftDisplayColor(hex) : hex
 }
 
 function getPriceModifier(item: VariantValue | string): number {

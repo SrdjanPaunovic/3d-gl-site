@@ -4,6 +4,17 @@ export { giftFonts, giftKinds, giftProductId, validateGiftDesign } from '../../f
 export type GiftFont = typeof giftFonts[number]
 export type GiftKind = typeof giftKinds[number]
 
+// The original catalog used near-black and orange for dark brown and cream.
+// Use the studio photo's median shades for display only. Checkout checks the
+// original hex values, including for designs already saved in customers' carts.
+export function giftDisplayColor(hex: string) {
+  switch (hex.toLowerCase()) {
+    case '#0e0a09': return '#402a22'
+    case '#dd955a': return '#e7d6b7'
+    default: return hex
+  }
+}
+
 interface Placement {
   x: number
   y: number
