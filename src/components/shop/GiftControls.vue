@@ -30,12 +30,25 @@
           <span>{{ design.text.length }}/80</span>
         </div>
       </div>
-      <div role="group" aria-label="Font">
-        <p>Font</p>
-        <div class="fonts">
-          <button v-for="font in giftFonts" :key="font" type="button" :style="{ fontFamily: font }"
-            :aria-pressed="design.font === font" @click="update({ font })">{{ font }}</button>
-        </div>
+      <div>
+        <button class="font-picker" type="button" aria-haspopup="dialog" @click="fontDialog?.showModal()">
+          <span>Font</span>
+          <span :style="{ fontFamily: design.font }">{{ design.font }}</span>
+          <ChevronDown :size="17" />
+        </button>
+        <dialog ref="fontDialog" aria-labelledby="gift-font-title" @click.self="fontDialog?.close()">
+          <header>
+            <strong id="gift-font-title">{{ sr ? 'Izaberi font' : 'Choose a font' }}</strong>
+            <button type="button" :aria-label="sr ? 'Zatvori' : 'Close'" @click="fontDialog?.close()"><X :size="18" /></button>
+          </header>
+          <div class="fonts">
+            <button v-for="font in giftFonts" :key="font" type="button" :aria-label="font"
+              :aria-pressed="design.font === font" @click="update({ font }); fontDialog?.close()">
+              <span aria-hidden="true" :style="{ fontFamily: font }">{{ sample }}</span>
+              <small>{{ font }}</small>
+            </button>
+          </div>
+        </dialog>
       </div>
     </template>
 
@@ -77,12 +90,14 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { Type, Sparkles, Trash2, TextAlignStart, TextAlignCenter, TextAlignEnd } from '@lucide/vue'
+import { ChevronDown, X, Type, Sparkles, Trash2, TextAlignStart, TextAlignCenter, TextAlignEnd } from '@lucide/vue'
 import { giftFonts, giftKinds, addDecoration, type GiftDesign, type GiftKind } from '@/utils/giftDesign'
 import { giftLayout } from '@/utils/giftLayout'
 import GiftMotif from './GiftMotif.vue'
 
 const props = defineProps<{ design: GiftDesign; selected: number; sr: boolean }>()
+const fontDialog = ref<HTMLDialogElement>()
+const sample = computed(() => props.design.text.trim().split('\n')[0] || (props.sr ? 'Srećno!' : 'Happy birthday!'))
 const emit = defineEmits<{
   'update:design': [design: GiftDesign]
   'update:selected': [index: number]
@@ -194,7 +209,7 @@ button {
   }
 }
 :focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
-.segments, .alignment, .fonts, .motifs, .line {
+.segments, .alignment, .motifs, .line {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -214,9 +229,47 @@ textarea {
 }
 .warning { color: var(--warning-color); }
 p { margin-bottom: 7px; }
+.font-picker {
+  width: 100%;
+  padding: 8px 12px;
+  gap: 12px;
+  span:first-child { margin-right: auto; }
+  span:last-of-type { font-weight: normal; font-size: 21px; }
+}
+dialog {
+  width: min(720px, 96vw);
+  max-height: 90dvh;
+  margin: auto;
+  background: var(--card-bg);
+  color: inherit;
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  overscroll-behavior: contain;
+  &::backdrop { background: #030a18bf; }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    position: sticky;
+    top: 0;
+    background: var(--card-bg);
+    font-size: 18px;
+    button { width: 38px; }
+  }
+}
 .fonts {
-  flex-wrap: wrap;
-  button { flex: 1 1 28%; font-weight: normal; font-size: clamp(12px, 3.4vw, 14px); }
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 4px 14px 16px;
+  gap: 10px;
+  button { flex-direction: column; gap: 0; padding: 8px; scroll-margin-top: 68px; }
+  span { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 26px; line-height: 2; font-weight: normal; }
+  [aria-pressed=true] small { color: inherit; }
+  @media (max-width: 600px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    span { font-size: 22px; }
+  }
 }
 .motifs {
   flex-wrap: wrap;

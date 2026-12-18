@@ -28,12 +28,18 @@ const decorative = [
   face('Playpen Sans', 800), face('Shantell Sans', 800), face('Balsamiq Sans', 700),
   face('Alegreya', 900),
 ]
+const handwriting = [
+  face('Marck Script', 400), face('Caveat', 700), face('Great Vibes', 400),
+  face('Bad Script', 400), face('Comforter', 400),
+]
+const originalHandwriting = originalScripts.filter(f => !originalLetters.some(l => l.label === f.label))
+export const writtenFaces = new Set([...handwriting, ...originalHandwriting])
 export const letters = [...originalLetters, ...block]
-export const scripts = [...originalScripts, ...decorative, ...block]
+export const scripts = [...originalScripts, ...decorative, ...block, ...handwriting]
 export const fonts = [
   ...originalLetters,
-  ...originalScripts.filter(f => !originalLetters.some(l => l.label === f.label)),
-  ...block, ...decorative,
+  ...originalHandwriting,
+  ...block, ...decorative, ...handwriting,
 ]
 export const widgets = {
   weight: ['Weight', '3450 g', 'scale'],

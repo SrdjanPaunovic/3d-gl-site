@@ -12,6 +12,7 @@ const sr = {
   'Name font': 'Font imena', 'Initial font': 'Font inicijala', 'Widget font': 'Font ukrasa',
   'Missing characters': 'Nedostaju znakovi', 'Font unavailable': 'Font nije dostupan',
   'Close': 'Zatvori', 'Cyrillic': 'Ćirilica',
+  'Handwriting': 'Pisani fontovi', 'Other fonts': 'Ostali fontovi',
   'Lattice: shell with a lattice insert': 'Slovo sa mrežom',
   'Solid: one block, pieces pressed in': 'Puno slovo', Depth: 'Dubina', 'Closed back': 'Zatvorena poleđina',
   Size: 'Veličina', 'Outline width': 'Širina okvira', Position: 'Položaj', Rotation: 'Rotacija',

@@ -1,5 +1,8 @@
 export const giftProductId = 'iuRLilffNelnY4Gq9nWW'
-export const giftFonts = ['Playpen Sans', 'Alegreya', 'Nunito', 'Shantell Sans', 'Oswald']
+export const giftFonts = [
+  'Marck Script', 'Caveat', 'Great Vibes', 'Bad Script', 'Comforter', 'Pacifico', 'Lobster',
+  'Playpen Sans', 'Shantell Sans', 'Alegreya', 'Nunito', 'Oswald',
+]
 export const giftKinds = ['house', 'heart', 'star', 'flower', 'gift', 'sparkle', 'flourish']
 
 function between(value, min, max) {

@@ -37,7 +37,12 @@ test('saved font indices stay stable and new fonts print Serbian names', () => {
   assert.deepEqual(letters.slice(0, 8), fonts.slice(0, 8))
   assert.deepEqual(scripts.slice(0, 7), [...fonts.slice(8, 14), fonts[7]])
   const alphabet = 'ČĆĐŠŽАБВГДЂЕЖЗИЈКЛЉМНЊОПРСТЋУФХЦЧЏШ'
-  assert.equal(fonts.length, 24)
+  assert.deepEqual(fonts.slice(14, 24).map(f => f.label), [
+    'Nunito', 'Montserrat', 'Roboto Slab', 'Exo 2', 'Unbounded', 'Oswald',
+    'Playpen Sans', 'Shantell Sans', 'Balsamiq Sans', 'Alegreya',
+  ])
+  assert.deepEqual(scripts.slice(7, 17), [...fonts.slice(20, 24), ...fonts.slice(14, 20)])
+  assert.deepEqual(scripts.slice(17), fonts.slice(24))
   for (const face of fonts.slice(14)) {
     assert.ok(supports(face, alphabet + alphabet.toLowerCase()), face.label)
     const letterFont = letters.includes(face) ? letters.indexOf(face) : 8
