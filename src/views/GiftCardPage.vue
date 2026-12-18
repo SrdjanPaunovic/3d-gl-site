@@ -147,7 +147,10 @@ function save() {
           <GiftPreview v-model:design="design" v-model:selected="selected" interactive :sr="sr" :money="money"
             @invalid="invalid = $event" @overlap="overlap = $event"/>
         </div>
-        <p v-if="!ready" role="alert">{{ sr ? 'Proveri da li poruka staje u tri reda i da li je čitljiva.' : 'Check that your message fits in three lines and is legible.' }}</p>
+        <p v-if="design.background.toLowerCase() === design.ink.toLowerCase()" role="alert">
+          {{ sr ? 'Izaberi različite boje za karticu i tekst.' : 'Choose different colors for the card and text.' }}
+        </p>
+        <p v-else-if="!ready" role="alert">{{ sr ? 'Proveri da li poruka staje u tri reda i da li je čitljiva.' : 'Check that your message fits in three lines and is legible.' }}</p>
         <p v-else-if="overlap" role="status">
           {{ sr ? 'Proveri da li ukras prekriva tekst.' : 'Check for overlapping artwork.' }}
           <button v-if="fittedSize" @click="design = { ...design, size: fittedSize }">{{ sr ? 'Uklopi tekst' : 'Fit text' }}</button>
@@ -159,8 +162,10 @@ function save() {
           <button v-for="(item, i) in occasions" :key="i" @click="preset(i)">{{ sr ? item.sr : item.en }}</button>
         </div>
         <GiftControls v-model:design="design" v-model:selected="selected" :sr="sr"/>
-        <div v-for="{ name, values } in groups" :key="name" class="colors">
-          <span>{{ sr ? name : name === 'Boja kartice' ? 'Card color' : name === 'Boja teksta' ? 'Text color' : name }}</span>
+        <div v-for="{ name, values } in groups" :key="name" class="colors" role="group" :aria-label="name">
+          <span>{{ sr ? name : name === 'Boja kartice' ? 'Card color' : name === 'Boja teksta' ? 'Text color' : name }}
+            <strong>{{ current.variants[name]?.value }}</strong>
+          </span>
           <button v-for="v in values" :key="v.value" :title="v.value"
             :aria-pressed="current.variants[name]?.value === v.value"
             :style="{ backgroundColor: v.colorHex }" @click="choose(name, v)">
@@ -228,11 +233,14 @@ aside, .stage { border: 1px solid var(--border-color); border-radius: 20px; back
 .tools button:last-child { margin-left: auto; padding-inline: 12px; border-radius: 24px; }
 .presets { gap: 5px; margin-bottom: 16px; button { flex: auto; } }
 .colors {
+  flex-wrap: wrap;
+  gap: 9px;
   border-top: 1px solid var(--border-color);
   margin-top: 14px;
   padding-top: 12px;
   font-size: 14px;
-  span { margin-right: auto; }
+  span { display: flex; justify-content: space-between; width: 100%; }
+  strong { color: var(--muted-color); }
   button { border-radius: 30px; border: 2px solid var(--border-color); }
   [aria-pressed=true] { outline: 2px solid var(--primary-color); outline-offset: 2px; }
   svg { color: white; filter: drop-shadow(0 1px 2px black); }

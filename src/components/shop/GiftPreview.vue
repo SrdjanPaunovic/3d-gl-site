@@ -76,7 +76,7 @@ const card = 'M28 0H456Q484 0 484 28V316Q484 344 456 344H28Q0 344 0 316V28Q0 0 2
 const material = computed(() => props.design.background.toLowerCase() === '#0e0a09' ? '#422921' : props.design.background)
 const ink = computed(() => {
   if (props.design.ink.toLowerCase() !== '#dd955a') return props.design.ink
-  return material.value.toLowerCase() === '#f1efef' ? '#dd955a' : '#f6dfb7'
+  return ['#f1efef', '#ffffff'].includes(material.value.toLowerCase()) ? '#dd955a' : '#f6dfb7'
 })
 const fontReady = ref(false)
 watch([() => props.design.font, () => props.design.text], async ([font, text], _, cleanup) => {
